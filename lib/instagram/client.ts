@@ -12,6 +12,11 @@ export type InstagramChannelData = {
 
 const IG_API_BASE = 'https://api.instagram.com';
 const IG_GRAPH_BASE = 'https://graph.instagram.com';
+const FB_GRAPH_BASE = 'https://graph.facebook.com/v21.0';
+
+function getFbConfigId(): string {
+  return (process.env.INSTAGRAM_LOGIN_CONFIG_ID ?? process.env.FACEBOOK_LOGIN_CONFIG_ID ?? '').trim();
+}
 
 export function isInstagramConfigured(): boolean {
   return Boolean(process.env.INSTAGRAM_APP_ID?.trim() && process.env.INSTAGRAM_APP_SECRET?.trim());
@@ -24,6 +29,22 @@ export function getInstagramRedirectUri(origin: string): string {
 export function getInstagramAuthUrl(origin: string, state: string): string {
   const clientId = process.env.INSTAGRAM_APP_ID?.trim() ?? '';
   const redirectUri = getInstagramRedirectUri(origin);
+  const configId = getFbConfigId();
+
+  if (configId) {
+    const params = new URLSearchParams({
+      client_id: clientId,
+      config_id: configId,
+      display: 'popup',
+      override_default_response_type: 'true',
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      state,
+      prompt: 'login'
+    });
+    return `https://www.facebook.com/dialog/oauth?${params.toString()}`;
+  }
+
   const params = new URLSearchParams({
     enable_fb_login: '0',
     force_authentication: '1',
@@ -41,10 +62,59 @@ export async function exchangeInstagramCode(code: string, origin: string): Promi
   expiresAt: string;
   userId: string;
   username: string;
+  authMode: 'instagram' | 'facebook';
 }> {
   const clientId = process.env.INSTAGRAM_APP_ID?.trim() ?? '';
   const clientSecret = process.env.INSTAGRAM_APP_SECRET?.trim() ?? '';
   const redirectUri = getInstagramRedirectUri(origin);
+  const configId = getFbConfigId();
+
+  if (configId) {
+    const tokenParams = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      client_secret: clientSecret,
+      code
+    });
+    const tokenRes = await fetch(`${FB_GRAPH_BASE}/oauth/access_token?${tokenParams.toString()}`);
+    const tokenData = await tokenRes.json().catch(() => null) as {
+      access_token?: string;
+      expires_in?: number;
+      error?: { message?: string };
+    } | null;
+    if (!tokenRes.ok || !tokenData?.access_token) {
+      throw new Error(tokenData?.error?.message || 'Could not exchange Facebook/Instagram authorization code.');
+    }
+
+    const accessToken = tokenData.access_token;
+    const expiresIn = typeof tokenData.expires_in === 'number' ? tokenData.expires_in : 60 * 86_400;
+
+    const pagesParams = new URLSearchParams({
+      fields: 'id,name,instagram_business_account{id,username}',
+      access_token: accessToken
+    });
+    const pagesRes = await fetch(`${FB_GRAPH_BASE}/me/accounts?${pagesParams.toString()}`);
+    const pagesData = await pagesRes.json().catch(() => null) as {
+      data?: Array<{
+        id: string;
+        name?: string;
+        instagram_business_account?: { id?: string; username?: string };
+      }>;
+    } | null;
+
+    const igAccount = pagesData?.data?.find(p => p.instagram_business_account?.id)?.instagram_business_account;
+    if (!igAccount?.id || !igAccount?.username) {
+      throw new Error('No Instagram Business or Creator account linked to your Facebook Page was found.');
+    }
+
+    return {
+      accessToken,
+      expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      userId: igAccount.id,
+      username: igAccount.username,
+      authMode: 'facebook'
+    };
+  }
 
   const form = new URLSearchParams({
     client_id: clientId,
@@ -93,7 +163,8 @@ export async function exchangeInstagramCode(code: string, origin: string): Promi
     accessToken,
     expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
     userId: String(meData.user_id ?? meData.id ?? shortData.user_id ?? ''),
-    username: meData.username
+    username: meData.username,
+    authMode: 'instagram'
   };
 }
 
@@ -136,18 +207,24 @@ type IgCommentItem = {
 export async function fetchInstagramReelChannelData({
   accessToken,
   username,
+  userId,
+  authMode = 'instagram',
   reelUrl
 }: {
   accessToken: string;
   username: string;
+  userId?: string;
+  authMode?: 'instagram' | 'facebook';
   reelUrl?: string;
 }): Promise<InstagramChannelData> {
+  const graphBase = authMode === 'facebook' ? FB_GRAPH_BASE : IG_GRAPH_BASE;
+  const mediaOwner = authMode === 'facebook' && userId ? encodeURIComponent(userId) : 'me';
   const mediaParams = new URLSearchParams({
     fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count',
     limit: '20',
     access_token: accessToken
   });
-  const mediaRes = await fetch(`${IG_GRAPH_BASE}/me/media?${mediaParams.toString()}`, {
+  const mediaRes = await fetch(`${graphBase}/${mediaOwner}/media?${mediaParams.toString()}`, {
     signal: AbortSignal.timeout(10_000),
     cache: 'no-store'
   });
@@ -175,7 +252,7 @@ export async function fetchInstagramReelChannelData({
     limit: '50',
     access_token: accessToken
   });
-  const commentsRes = await fetch(`${IG_GRAPH_BASE}/${encodeURIComponent(selected.id)}/comments?${commentsParams.toString()}`, {
+  const commentsRes = await fetch(`${graphBase}/${encodeURIComponent(selected.id)}/comments?${commentsParams.toString()}`, {
     signal: AbortSignal.timeout(10_000),
     cache: 'no-store'
   });

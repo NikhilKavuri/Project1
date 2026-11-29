@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
       instagramAccessToken: token.accessToken,
       instagramUsername: token.username,
       instagramUserId: token.userId,
+      instagramAuthMode: token.authMode,
       instagramTokenExpiresAt: token.expiresAt,
       instagramUrl: `https://instagram.com/${token.username}`
     };

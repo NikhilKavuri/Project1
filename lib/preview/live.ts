@@ -137,6 +137,8 @@ export async function buildFullDigest(input: {
     const igData = await fetchInstagramReelChannelData({
       accessToken: user.instagramAccessToken,
       username: user.instagramUsername,
+      userId: user.instagramUserId,
+      authMode: user.instagramAuthMode ?? 'instagram',
       reelUrl: input.reference === 'instagram:latest' ? undefined : input.reference
     });
     const igQuestions = igData.comments

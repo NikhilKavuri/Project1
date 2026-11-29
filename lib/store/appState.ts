@@ -29,6 +29,7 @@ export type UserAccountState = {
   instagramAccessToken?: string;
   instagramUsername?: string;
   instagramUserId?: string;
+  instagramAuthMode?: 'instagram' | 'facebook';
   instagramTokenExpiresAt?: string;
   onboarded?: boolean;
   lastSyncedAt: string | null;
