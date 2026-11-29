@@ -22,6 +22,7 @@ export type Script = {
   id: string;
   title: string;
   coreQuestion?: string;
+  exampleStory?: string;
   score: number;
   questions: number;
   likes: number;

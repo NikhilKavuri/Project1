@@ -26,6 +26,10 @@ export type UserAccountState = {
   city?: string;
   country?: string;
   instagramUrl?: string;
+  instagramAccessToken?: string;
+  instagramUsername?: string;
+  instagramUserId?: string;
+  instagramTokenExpiresAt?: string;
   onboarded?: boolean;
   lastSyncedAt: string | null;
   nextRunAt: string;

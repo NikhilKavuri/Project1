@@ -38,6 +38,7 @@ export function makeScript(
   return {
     id,
     title,
+    exampleStory: `Someone asked "${topAsk}". Honestly, I used to overthink ${title.toLocaleLowerCase()} until I switched to my main setup—and that one change fixed everything in under 10 seconds. Here is the exact breakdown so you can skip the trial and error.`,
     questions,
     likes,
     score: questions * 10 + 2 * likes,

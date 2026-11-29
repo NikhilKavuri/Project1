@@ -233,6 +233,22 @@ export function ScriptCard({
           </div>
         )}
 
+        {script.exampleStory && (
+          <div className="mt-3 rounded-2xl border border-[#0b2545]/10 bg-[#0b2545]/[0.03] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0b2545]">
+                Example Story
+              </span>
+              <span className="text-[11px] font-medium text-[#646975]">
+                How it sounds on camera
+              </span>
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#141518]">
+              {script.exampleStory}
+            </p>
+          </div>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/[0.06] pb-3">
           <div className="inline-flex rounded-full bg-[#eff1f4] p-1" role="group" aria-label="Format">
             {formats.map(item => (

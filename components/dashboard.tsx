@@ -110,6 +110,14 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         ]);
         setAccount(acct);
         applyState(dash.account);
+        const igStatus = new URLSearchParams(window.location.search).get('instagram');
+        if (igStatus === 'connected') {
+          notify('Instagram account connected! You can now scan your latest Reels.', 'success');
+        } else if (igStatus === 'not_configured') {
+          notify('Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET in your environment to enable Instagram OAuth.', 'error');
+        } else if (igStatus === 'error') {
+          notify('Could not complete Instagram sign-in. Check your Meta app redirect URI and try again.', 'error');
+        }
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Could not load dashboard.', 'error');
       } finally {
@@ -341,16 +349,22 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                       </span>
                       <div>
                         <p className="text-xs font-semibold text-[#141518]">Instagram Creator Account</p>
-                        <p className="text-[11px] text-[#646975]">Connect Reels comments (Phase 2)</p>
+                        <p className="text-[11px] text-[#646975]">
+                          {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
+                            ? `Connected as @${state?.instagramUsername}`
+                            : 'Connect via Instagram OAuth to read your latest Reels'}
+                        </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setStatus('Instagram OAuth connection is scheduled for Phase 2.')}
+                    <a
+                      href="/api/instagram/connect"
                       className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white px-4 py-2 text-xs font-semibold text-[#141518] shadow-sm transition hover:bg-slate-50"
                     >
-                      <Instagram size={13} className="text-[#e85334]" /> Connect Instagram
-                    </button>
+                      <Instagram size={13} className="text-[#e85334]" />
+                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
+                        ? 'Reconnect Instagram'
+                        : 'Connect Instagram'}
+                    </a>
                   </div>
                 </div>
 
@@ -572,17 +586,54 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                   </div>
 
                   <div className="rounded-2xl bg-[#f1f3f6] p-4 text-xs">
-                    <p className="font-semibold text-[#141518]">Instagram Creator</p>
-                    <p className="mt-1 text-[#646975]">
-                      {instagramUrl ? instagramUrl : 'Optional link not added yet.'}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setStatus('Instagram OAuth connection is scheduled for Phase 2.')}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#141518] px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
-                    >
-                      <Instagram size={13} className="text-[#e85334]" /> Connect Instagram Account
-                    </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#141518]">Instagram Creator</p>
+                        <p className="mt-1 text-[#646975]">
+                          {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
+                            ? `Connected as @${state?.instagramUsername}`
+                            : instagramUrl || 'Connect via Instagram OAuth to scan your latest Reels.'}
+                        </p>
+                      </div>
+                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected && (
+                        <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                          Connected
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <a
+                        href="/api/instagram/connect"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#141518] px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                      >
+                        <Instagram size={13} className="text-[#e85334]" />
+                        {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
+                          ? 'Reconnect Instagram'
+                          : 'Connect Instagram Account'}
+                      </a>
+                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected && (
+                        <>
+                          <Link
+                            href="/?q=instagram:latest"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#123663]"
+                          >
+                            <Sparkles size={13} className="text-[#e85334]" /> Scan Latest Reel
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch('/api/instagram/disconnect', { method: 'POST' });
+                              const dash = await api('/api/dashboard');
+                              applyState(dash.account);
+                              setStatus('Instagram account disconnected.');
+                            }}
+                            className="rounded-full border border-slate-900/15 bg-white px-3.5 py-2 text-xs font-medium text-[#646975] hover:text-[#141518]"
+                          >
+                            Disconnect
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="rounded-2xl border border-slate-900/10 bg-white p-4 text-xs">

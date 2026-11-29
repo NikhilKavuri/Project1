@@ -12,6 +12,7 @@ export type ScriptTopicInput = {
 type GeneratedScriptPayload = {
   index: number;
   core_question: string;
+  example_story: string;
   demo_hook: string;
   demo_body: string;
   demo_cta: string;
@@ -54,7 +55,7 @@ export async function generateScriptsWithGemini(
           body: JSON.stringify({
             systemInstruction: {
               parts: [{
-                text: 'You are an elite short-form video strategist writing viral, high-retention 35-second YouTube Shorts and Instagram Reels scripts. Write in natural, punchy, spoken creator voice—NEVER corporate or robotic ("Curious about...", "Here is the quickest way...", "Let me break it down..."). Start 0-3s Hooks with a scroll-stopping pattern interrupt, bold opinion, or direct viewer callout tied to the exact comment. For 3-28s Story & Answer, write a COMPLETE, ready-to-shoot story with concrete, realistic details (e.g. an actual dish, price, neighborhood, or number) and visual pacing—NEVER use [Insert ...] brackets. Include `swappable_chips`: 2 to 4 short exact phrases (1-4 words each) that appear VERBATIM inside your script text (like a specific price, place, or item) so the creator can swap them to match their exact reality. Also write `reply` as a warm, direct 1-2 sentence YouTube reply addressing `viewer_questions[0]`, and `reel_caption`.'
+                text: 'You are an elite short-form video strategist writing viral, high-retention 35-second YouTube Shorts and Instagram Reels scripts. Write in natural, punchy, spoken creator voice—NEVER corporate or robotic ("Curious about...", "Here is the quickest way...", "Let me break it down..."). First write `example_story`: a complete, cohesive 35-second spoken example story (3-5 punchy sentences) showing how the creator naturally tells this story on camera from hook to payoff, with zero brackets. Then write the 3-beat editable script across 3 angles (Demo, Mistake, Price breakdown) with realistic concrete details and NEVER [Insert ...] brackets. Include `swappable_chips`: 2 to 4 short exact phrases (1-4 words each) that appear VERBATIM inside your script text (like a specific price, place, or item) so the creator can swap them to match their exact reality. Also write `reply` as a warm, direct 1-2 sentence reply addressing `viewer_questions[0]`, and `reel_caption`.'
               }]
             },
             contents: [{
@@ -69,6 +70,7 @@ export async function generateScriptsWithGemini(
                 type: 'OBJECT',
                 properties: {
                   core_question: { type: 'STRING' },
+                  example_story: { type: 'STRING' },
                   demo_hook: { type: 'STRING' },
                   demo_body: { type: 'STRING' },
                   demo_cta: { type: 'STRING' },
@@ -84,7 +86,7 @@ export async function generateScriptsWithGemini(
                   swappable_chips: { type: 'ARRAY', items: { type: 'STRING' } }
                 },
                 required: [
-                  'core_question', 'demo_hook', 'demo_body', 'demo_cta',
+                  'core_question', 'example_story', 'demo_hook', 'demo_body', 'demo_cta',
                   'mistake_hook', 'mistake_body', 'mistake_cta',
                   'price_hook', 'price_body', 'price_cta',
                   'reel_cta', 'reel_caption', 'reply', 'swappable_chips'
@@ -124,6 +126,7 @@ export async function generateScriptsWithGemini(
       return {
         ...base,
         coreQuestion: gen.core_question || base.coreQuestion,
+        exampleStory: gen.example_story || base.exampleStory,
         angles,
         reelCta: gen.reel_cta || base.reelCta,
         reelCaption: gen.reel_caption || base.reelCaption,

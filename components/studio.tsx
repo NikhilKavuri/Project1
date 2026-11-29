@@ -175,10 +175,14 @@ export function Studio({
             if (active && dash.account) {
               const handle = dash.account.channelHandle || '';
               const savedPeers = Array.isArray(dash.account.competitorHandles) ? dash.account.competitorHandles.slice(0, 5) : [];
-              if (handle) setQuery(prev => prev || handle);
+              const urlQuery = new URLSearchParams(window.location.search).get('q') || '';
+              if (urlQuery) setQuery(urlQuery);
+              else if (handle) setQuery(prev => prev || handle);
               setPeers(savedPeers);
               if (dash.account.city && dash.account.country) setLocationLabel(`${dash.account.city}, ${dash.account.country}`);
-              if (Array.isArray(dash.account.digests) && dash.account.digests.length) {
+              if (urlQuery === 'instagram:latest') {
+                void runScanRef.current?.('instagram:latest', []);
+              } else if (Array.isArray(dash.account.digests) && dash.account.digests.length) {
                 setSavedDigests(dash.account.digests.slice(0, 3));
                 setDigest(dash.account.digests[0]);
                 setSelected(0);
@@ -883,21 +887,31 @@ export function Studio({
 
             <div className="mt-6 grid grid-cols-1 items-center gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
               <BlurFade className="lg:col-span-6">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e85334] sm:text-[11px]">
-                  CLIPSPILL · COMMENT-TO-SCRIPT ENGINE
-                </span>
-                <h1 className="mt-2 text-3xl font-extrabold uppercase leading-[1.03] tracking-tight text-[#141518] sm:text-5xl lg:text-[54px]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e85334] sm:text-[11px]">
+                    CLIPSPILL · COMMENT-TO-SCRIPT ENGINE
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 py-1 text-[11px] font-semibold text-[#141518] shadow-sm">
+                    <span className="h-2 w-2 rounded-full bg-[#e85334]" /> YouTube Shorts
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 py-1 text-[11px] font-semibold text-[#141518] shadow-sm">
+                    <span className="h-2 w-2 rounded-full bg-[#0b2545]" /> Instagram Reels OAuth
+                  </span>
+                </div>
+                <h1 className="mt-3 text-3xl font-extrabold uppercase leading-[1.03] tracking-tight text-[#141518] sm:text-5xl lg:text-[54px]">
                   Viewer questions to ready scripts
                 </h1>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-[#646975]">
-                  Turn repeated YouTube &amp; Reels viewer questions into 35-second vertical scripts backed by real comment proof.
+                  Connect your Instagram or paste any YouTube @handle, Reel link, or topic to turn repeated comments into 35-second scripts.
                 </p>
 
                 <form onSubmit={submit} className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
                   <div className="relative flex-1">
                     <input
                       aria-label="Search channel or topic"
-                      placeholder="Search @channel, URL, or topic..."
+                      placeholder="Search @channel, YouTube/Reel link, or topic..."
                       value={query}
                       disabled={busy}
                       maxLength={600}
@@ -940,8 +954,8 @@ export function Studio({
             {[
               {
                 icon: Search,
-                title: 'COMMENT RADAR',
-                desc: 'Paste any @handle, video link, or niche topic to surface unanswered questions viewers keep asking.'
+                title: 'YOUTUBE + INSTAGRAM RADAR',
+                desc: 'Connect Instagram to scan your latest Reel, or paste any @handle, Reel/video link, or niche topic.'
               },
               {
                 icon: MessageSquareText,
@@ -950,8 +964,8 @@ export function Studio({
               },
               {
                 icon: Clapperboard,
-                title: '35S VERTICAL SCRIPTS',
-                desc: 'Get structured hooks, angle switchers, reply sticker PNGs, and automated delivery on your schedule.'
+                title: '35S STORY + EDITABLE SCRIPTS',
+                desc: 'Get a ready example story, editable Shorts & Reels beats with swappable chips, and reply stickers.'
               }
             ].map((card, index) => {
               const Icon = card.icon;

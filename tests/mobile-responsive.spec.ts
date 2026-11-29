@@ -38,6 +38,7 @@ test('mobile landing, multi-channel results, inputs >=16px, popover, and login b
             id: 'script-1',
             title: 'Why paneer turns rubbery in gravy',
             coreQuestion: 'How do you keep paneer soft even after simmering in masala?',
+            exampleStory: 'Someone asked why paneer turns rubbery in gravy. Stop dropping raw paneer straight into boiling masala—pan-sear it in 1 tbsp ghee and soak it in warm salted water for 10 minutes so every cube stays cloud-soft.',
             score: 120,
             questions: 8,
             likes: 20,
@@ -76,6 +77,7 @@ test('mobile landing, multi-channel results, inputs >=16px, popover, and login b
 
   // 1. Landing page mobile checks
   await page.goto('/');
+  await expect(page.getByText('Instagram Reels OAuth')).toBeVisible();
   const searchInput = page.getByLabel('Search channel or topic');
   await expect(searchInput).toBeVisible();
   const searchFontSize = await searchInput.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -115,6 +117,9 @@ test('mobile landing, multi-channel results, inputs >=16px, popover, and login b
   await expect(popover).toContainText('@RanveerBrar');
   await expect(popover).toContainText('@HebbarsKitchen');
   await page.getByRole('button', { name: 'Close channels list' }).click();
+
+  // Check Example Story appears above editable script
+  await expect(page.getByText('Example Story')).toBeVisible();
 
   // Check swappable chip input >= 16px
   await page.getByRole('button', { name: '10 minutes' }).first().click();

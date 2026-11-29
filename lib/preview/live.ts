@@ -4,7 +4,8 @@ import { generateScriptsWithGemini } from '../ai/generateScripts';
 import { selectGrowthTopics } from '../comments/fallbackHijacker';
 import { isQuestion } from '../comments/questionFilter';
 import { clusterWithGemini, makeBatch, type Comment } from '../comments/zeroHallucinationCluster';
-import { claimClusterForUser } from '../store/appState';
+import { claimClusterForUser, readAppState } from '../store/appState';
+import { extractInstagramShortcode, fetchInstagramReelChannelData } from '../instagram/client';
 import { YouTubeClient, type Creator, type Upload } from '../youtube/client';
 import { getMockChannelFixture, getMockCompetitorClusters } from './mockFixtures';
 import { makeScript } from './scripts';
@@ -127,6 +128,76 @@ export async function buildFullDigest(input: {
   location?: string;
   expand?: boolean;
 }): Promise<{ digest: Digest; fullScripts: Script[]; channelKey: string; newCommentCount: number; discoveredPeers: string[] }> {
+  const isInstagramScan = input.reference === 'instagram:latest' || Boolean(extractInstagramShortcode(input.reference));
+  if (isInstagramScan) {
+    const user = input.userId ? readAppState().users[input.userId] : undefined;
+    if (!user?.instagramAccessToken || !user.instagramUsername) {
+      throw new ScanError('Connect your Instagram account in Dashboard first to scan your Reels.', 401);
+    }
+    const igData = await fetchInstagramReelChannelData({
+      accessToken: user.instagramAccessToken,
+      username: user.instagramUsername,
+      reelUrl: input.reference === 'instagram:latest' ? undefined : input.reference
+    });
+    const igQuestions = igData.comments
+      .filter(comment => comment.ownerReplied === false && isQuestion(comment.rawText))
+      .sort((a, b) => b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt))
+      .slice(0, 90);
+
+    if (!igQuestions.length) {
+      throw new ScanError('No unanswered viewer questions found on that Instagram Reel yet.', 422);
+    }
+
+    const batch = makeBatch(igQuestions);
+    const topics = await clusterWithGemini(batch, process.env.GEMINI_API_KEY ?? '', process.env.GEMINI_MODEL);
+    const id = randomUUID();
+    const creatorContext = igData.uploads.slice(0, 4).map(u => `- ${u.title}: ${u.description.slice(0, 140)}`).join('\n');
+    const scriptInputs = topics.slice(0, 3).map((topic, index) => ({
+      id: `${id}-${index}`,
+      title: topic.topicTitle,
+      receipts: topic.matchedIndices
+        .map(batchIndex => batch[batchIndex])
+        .sort((a, b) => b.likeCount - a.likeCount)
+        .map(comment => ({
+          id: comment.id,
+          author: comment.authorHandle,
+          text: comment.rawText,
+          likes: comment.likeCount,
+          url: input.reference.startsWith('http') ? input.reference : `https://instagram.com/${user.instagramUsername}`
+        })),
+      topShortDna: igData.topShortDna[0]
+    }));
+    const scripts = await generateScriptsWithGemini(scriptInputs, creatorContext);
+
+    return {
+      channelKey: `ig:${user.instagramUsername.toLowerCase()}`,
+      newCommentCount: igQuestions.length,
+      discoveredPeers: [],
+      fullScripts: scripts,
+      digest: {
+        id,
+        createdAt: new Date().toISOString(),
+        source: 'own',
+        niche: 'Instagram Reels',
+        channel: {
+          title: igData.creator.title,
+          handle: igData.creator.handle,
+          avatarUrl: null,
+          subscriberCount: null
+        },
+        channels: [{
+          title: igData.creator.title,
+          handle: igData.creator.handle,
+          avatarUrl: null,
+          subscriberCount: null
+        }],
+        scripts,
+        notes: [`Scanned ${igQuestions.length} unanswered viewer questions from your Instagram Reel.`],
+        topShortDna: igData.topShortDna
+      }
+    };
+  }
+
   const lookbackHours = input.expand ? 336 : 72;
   const maxVideos = input.expand ? 6 : 3;
   const own = input.reference ? await scanChannel(input.reference, lookbackHours, maxVideos) : null;

@@ -19,7 +19,13 @@ async function resolveUserId(request: NextRequest): Promise<{ userId: string; em
 export async function GET(request: NextRequest) {
   const { userId, email } = await resolveUserId(request);
   const userState = getOrCreateUserState(userId, email);
-  return Response.json({ account: userState });
+  const { instagramAccessToken, ...safeAccount } = userState;
+  return Response.json({
+    account: {
+      ...safeAccount,
+      instagramConnected: Boolean(instagramAccessToken)
+    }
+  });
 }
 
 export async function POST(request: NextRequest) {
