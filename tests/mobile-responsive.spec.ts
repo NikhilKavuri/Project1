@@ -77,7 +77,7 @@ test('mobile landing, multi-channel results, inputs >=16px, popover, and login b
 
   // 1. Landing page mobile checks
   await page.goto('/');
-  await expect(page.getByText('Instagram Reels OAuth')).toBeVisible();
+  await expect(page.getByText('Instagram Reels', { exact: true })).toBeVisible();
   const searchInput = page.getByLabel('Search channel or topic');
   await expect(searchInput).toBeVisible();
   const searchFontSize = await searchInput.evaluate(el => parseFloat(getComputedStyle(el).fontSize));

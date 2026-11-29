@@ -897,7 +897,7 @@ export function Studio({
                     <span className="h-2 w-2 rounded-full bg-[#e85334]" /> YouTube Shorts
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 py-1 text-[11px] font-semibold text-[#141518] shadow-sm">
-                    <span className="h-2 w-2 rounded-full bg-[#0b2545]" /> Instagram Reels OAuth
+                    <span className="h-2 w-2 rounded-full bg-[#0b2545]" /> Instagram Reels
                   </span>
                 </div>
                 <h1 className="mt-3 text-3xl font-extrabold uppercase leading-[1.03] tracking-tight text-[#141518] sm:text-5xl lg:text-[54px]">

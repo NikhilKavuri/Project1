@@ -114,7 +114,7 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         if (igStatus === 'connected') {
           notify('Instagram account connected! You can now scan your latest Reels.', 'success');
         } else if (igStatus === 'not_configured') {
-          notify('Set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET in your environment to enable Instagram OAuth.', 'error');
+          notify('Instagram connection is not enabled on this server yet.', 'error');
         } else if (igStatus === 'error') {
           notify('Could not complete Instagram sign-in. Check your Meta app redirect URI and try again.', 'error');
         }
@@ -352,7 +352,7 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                         <p className="text-[11px] text-[#646975]">
                           {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
                             ? `Connected as @${state?.instagramUsername}`
-                            : 'Connect via Instagram OAuth to read your latest Reels'}
+                            : 'Connect your Instagram to read your latest Reels'}
                         </p>
                       </div>
                     </div>
@@ -592,7 +592,7 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                         <p className="mt-1 text-[#646975]">
                           {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
                             ? `Connected as @${state?.instagramUsername}`
-                            : instagramUrl || 'Connect via Instagram OAuth to scan your latest Reels.'}
+                            : instagramUrl || 'Connect your Instagram to scan your latest Reels.'}
                         </p>
                       </div>
                       {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected && (
