@@ -186,18 +186,39 @@ export function Studio({
                 setSavedDigests(dash.account.digests.slice(0, 3));
                 setDigest(dash.account.digests[0]);
                 setSelected(0);
-              } else if (handle && !embedded && live) {
-                void runScanRef.current?.(handle, savedPeers);
               }
             }
           }
           const response = await fetch('/api/workspace');
-          if (response.ok) profile = (await response.json()).profile;
+          if (response.ok) {
+            const ws = (await response.json()) as { profile?: Partial<CreatorProfile>; digests?: Digest[] };
+            profile = ws.profile ?? null;
+            if (active && Array.isArray(ws.digests) && ws.digests.length) {
+              const cloudDigests = ws.digests;
+              setSavedDigests(prev => {
+                const merged = [...cloudDigests, ...prev.filter(p => !cloudDigests.some(c => c.id === p.id))];
+                return merged.slice(0, 5);
+              });
+              setDigest(prev => prev ?? cloudDigests[0]);
+            }
+          }
         } else if (active) {
           setLoggedIn(false);
         }
       } catch {
         // Offline/local fallback
+      }
+      try {
+        const localDigests = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
+        if (active && Array.isArray(localDigests) && localDigests.length) {
+          setSavedDigests(prev => {
+            const merged = [...prev, ...localDigests.filter(l => !prev.some(p => p.id === l.id))];
+            return merged.slice(0, 5);
+          });
+          setDigest(prev => prev ?? localDigests[0]);
+        }
+      } catch {
+        // Ignore storage errors
       }
       try {
         profile ??= JSON.parse(localStorage.getItem('clipspill-profile') ?? 'null');
@@ -322,6 +343,10 @@ export function Studio({
   async function save() {
     if (!digest) return;
     try {
+      const previous = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
+      localStorage.setItem('clipspill-digests', JSON.stringify([digest, ...previous.filter(item => item.id !== digest.id)].slice(0, 20)));
+      setSavedDigests(prev => [digest, ...prev.filter(item => item.id !== digest.id)].slice(0, 5));
+
       const account = await fetch('/api/account').then(response => response.json());
       if (account.email) {
         const response = await fetch('/api/workspace', {
@@ -334,8 +359,6 @@ export function Studio({
         return;
       }
       if (account.error) throw new Error(account.error);
-      const previous = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
-      localStorage.setItem('clipspill-digests', JSON.stringify([digest, ...previous.filter(item => item.id !== digest.id)].slice(0, 20)));
       setMessage('Saved locally.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not save.');
@@ -576,9 +599,14 @@ export function Studio({
                         type="button"
                         onClick={save}
                         disabled={!digest.scripts.length}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white px-3 py-1 text-xs font-medium text-[#141518] transition hover:bg-[#f1f3f6]"
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition',
+                          savedDigests.some(d => d.id === digest.id)
+                            ? 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700'
+                            : 'border-slate-900/[0.08] bg-white text-[#141518] hover:bg-[#f1f3f6]'
+                        )}
                       >
-                        <Bookmark size={12} /> Save
+                        <Bookmark size={12} /> {savedDigests.some(d => d.id === digest.id) ? 'Saved' : 'Save'}
                       </button>
                     )}
                   </div>
