@@ -146,14 +146,70 @@ export async function buildFullDigest(input: {
       .sort((a, b) => b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt))
       .slice(0, 90);
 
-    if (!igQuestions.length) {
-      throw new ScanError('No unanswered viewer questions found on that Instagram Reel yet.', 422);
+    let combinedQuestions = [...igQuestions];
+    let nicheLabel = 'Instagram Reels';
+    let source: 'own' | 'peers' = 'own';
+    const notes: string[] = [];
+    let discoveredPeers: string[] = [];
+    const scannedChannelsMeta = [{
+      title: igData.creator.title,
+      handle: igData.creator.handle,
+      avatarUrl: null as string | null,
+      subscriberCount: null as number | null
+    }];
+
+    if (igQuestions.length < 3) {
+      source = 'peers';
+      const discovered = await discoverNicheAndPeers({
+        query: igData.uploads[0]?.title || user.channelHandle || 'Instagram Reels',
+        uploads: igData.uploads,
+        location: input.location
+      });
+      nicheLabel = discovered.nicheLabel;
+      discoveredPeers = discovered.peerHandles.slice(0, 3);
+      if (discoveredPeers.length) {
+        const peerResults = await Promise.all(
+          discoveredPeers.map(peer => scanChannel(peer, 72, 3).catch(() => null))
+        );
+        const peerChannels = peerResults.filter((r): r is ChannelData => Boolean(r));
+        for (const ch of peerChannels) {
+          scannedChannelsMeta.push({
+            title: ch.creator.title,
+            handle: ch.creator.handle,
+            avatarUrl: ch.creator.avatarUrl,
+            subscriberCount: ch.creator.subscriberCount
+          });
+        }
+        const peerQuestions = peerChannels
+          .flatMap(ch => {
+            const ownerHandle = ch.creator.handle.toLowerCase();
+            return ch.comments.filter(c =>
+              c.ownerReplied === false
+              && c.authorHandle.toLowerCase() !== ownerHandle
+              && !/https?:\/\//i.test(c.rawText)
+              && isQuestion(c.rawText)
+            );
+          })
+          .sort((a, b) => b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt));
+        combinedQuestions = [...igQuestions, ...peerQuestions].slice(0, 90);
+        const peerList = peerChannels.map(c => c.creator.handle).join(', ') || discoveredPeers.join(', ');
+        notes.push(
+          `Growth Mode Active: Your Instagram Reel had ${igQuestions.length} unanswered ${igQuestions.length === 1 ? 'question' : 'questions'}, so we scanned ${peerChannels.length || discoveredPeers.length} niche creators (${peerList}) to surface audience questions for your next Reel.`
+        );
+      }
+    } else {
+      notes.push(`Scanned ${igQuestions.length} unanswered viewer questions from your Instagram Reel.`);
     }
 
-    const batch = makeBatch(igQuestions);
+    if (!combinedQuestions.length) {
+      throw new ScanError('No unanswered viewer questions found on that Instagram Reel or niche peers yet. Try again shortly.', 422);
+    }
+
+    const batch = makeBatch(combinedQuestions);
     const topics = await clusterWithGemini(batch, process.env.GEMINI_API_KEY ?? '', process.env.GEMINI_MODEL);
     const id = randomUUID();
     const creatorContext = igData.uploads.slice(0, 4).map(u => `- ${u.title}: ${u.description.slice(0, 140)}`).join('\n');
+    const igIds = new Set(igQuestions.map(q => q.id));
     const scriptInputs = topics.slice(0, 3).map((topic, index) => ({
       id: `${id}-${index}`,
       title: topic.topicTitle,
@@ -165,7 +221,9 @@ export async function buildFullDigest(input: {
           author: comment.authorHandle,
           text: comment.rawText,
           likes: comment.likeCount,
-          url: input.reference.startsWith('http') ? input.reference : `https://instagram.com/${user.instagramUsername}`
+          url: igIds.has(comment.id)
+            ? (input.reference.startsWith('http') ? input.reference : `https://instagram.com/${user.instagramUsername}`)
+            : 'https://www.youtube.com/watch?' + new URLSearchParams({ v: comment.videoId, lc: comment.id })
         })),
       topShortDna: igData.topShortDna[0]
     }));
@@ -173,28 +231,18 @@ export async function buildFullDigest(input: {
 
     return {
       channelKey: `ig:${user.instagramUsername.toLowerCase()}`,
-      newCommentCount: igQuestions.length,
-      discoveredPeers: [],
+      newCommentCount: combinedQuestions.length,
+      discoveredPeers,
       fullScripts: scripts,
       digest: {
         id,
         createdAt: new Date().toISOString(),
-        source: 'own',
-        niche: 'Instagram Reels',
-        channel: {
-          title: igData.creator.title,
-          handle: igData.creator.handle,
-          avatarUrl: null,
-          subscriberCount: null
-        },
-        channels: [{
-          title: igData.creator.title,
-          handle: igData.creator.handle,
-          avatarUrl: null,
-          subscriberCount: null
-        }],
+        source,
+        niche: nicheLabel,
+        channel: scannedChannelsMeta[0],
+        channels: scannedChannelsMeta,
         scripts,
-        notes: [`Scanned ${igQuestions.length} unanswered viewer questions from your Instagram Reel.`],
+        notes,
         topShortDna: igData.topShortDna
       }
     };
