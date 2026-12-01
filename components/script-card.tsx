@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, ChevronUp, Clipboard, Lock, MessageSquare, Play, Sparkles, TrendingUp } from 'lucide-react';
-import { isLockedScript, type Angle, type Format, type Receipt, type ScriptItem } from '../lib/preview/types';
+import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, ChevronUp, Clipboard, Lock, MessageSquare, Pencil, Play, Sparkles, TrendingUp } from 'lucide-react';
+import { isLockedScript, type Angle, type Format, type Receipt, type Script, type ScriptItem } from '../lib/preview/types';
 import { BlurFade } from './magicui/blur-fade';
 import { MagicCard } from './magicui/magic-card';
 import { NumberTicker } from './magicui/number-ticker';
@@ -48,25 +48,74 @@ function downloadSticker(receipt: Receipt) {
 }
 
 export function ScriptCard({
-  script,
+  script: initialScript,
   onUnlockRequest
 }: {
   script: ScriptItem;
   onUnlockRequest?: () => void;
 }) {
+  const [liveScript, setLiveScript] = useState<Script | null>(isLockedScript(initialScript) ? null : initialScript);
   const [angle, setAngle] = useState<Angle>('Demo');
   const [format, setFormat] = useState<Format>('Shorts');
   const [fills, setFills] = useState<Record<string, string>>({});
+  const [editedBeats, setEditedBeats] = useState<Record<string, string>>({});
+  const [editingScript, setEditingScript] = useState(false);
+  const [scriptBusy, setScriptBusy] = useState(false);
   const [activeChip, setActiveChip] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   const [evidenceExpanded, setEvidenceExpanded] = useState(false);
   const staleReply = 'Good question! I’m putting together a quick test on this. What setup are you using?';
 
   const [draftReply, setDraftReply] = useState(
-    isLockedScript(script) || script.reply === staleReply ? '' : script.reply
+    isLockedScript(initialScript) || initialScript.reply === staleReply ? '' : initialScript.reply
   );
-  const [draftCaption, setDraftCaption] = useState(isLockedScript(script) ? '' : script.reelCaption);
+  const [draftCaption, setDraftCaption] = useState(isLockedScript(initialScript) ? '' : initialScript.reelCaption);
   const [replyBusy, setReplyBusy] = useState(false);
+
+  const script = liveScript ?? initialScript;
+
+  async function regenerateScript(target: Script) {
+    if (scriptBusy) return;
+    setScriptBusy(true);
+    try {
+      const response = await fetch('/api/script', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: target.id,
+          title: target.title,
+          receipts: target.receipts,
+          topShortDna: target.topShortDna
+        })
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as { script?: Script };
+      if (data.script) {
+        setLiveScript(data.script);
+        setEditedBeats({});
+        setFills({});
+        if (data.script.reply && data.script.reply !== staleReply) {
+          setDraftReply(data.script.reply);
+        }
+        if (data.script.reelCaption) {
+          setDraftCaption(data.script.reelCaption);
+        }
+      }
+    } finally {
+      setScriptBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isLockedScript(initialScript)) return;
+    const isStaleTemplate = !initialScript.exampleStory
+      || initialScript.angles.Demo[1]?.text.includes('[Insert your exact setup & model]')
+      || initialScript.angles.Demo[0]?.text.startsWith('Here’s the quickest way to test this:');
+    if (isStaleTemplate) {
+      void regenerateScript(initialScript);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialScript.id]);
 
   async function suggestReply() {
     if (isLockedScript(script) || replyBusy) return;
@@ -134,9 +183,11 @@ export function ScriptCard({
     );
   }
 
-  const beats = script.angles[angle].map((beat, index) =>
-    format === 'Reels' && index === 2 ? { ...beat, time: '29–38s', label: 'Reels CTA', text: script.reelCta } : beat
-  );
+  const beats = script.angles[angle].map((beat, index) => {
+    const baseBeat = format === 'Reels' && index === 2 ? { ...beat, time: '29–38s', label: 'Reels CTA', text: script.reelCta } : beat;
+    const editKey = `${angle}-${format}-${index}`;
+    return editedBeats[editKey] !== undefined ? { ...baseBeat, text: editedBeats[editKey] } : baseBeat;
+  });
   const bracketBlanks = [...new Set(beats.flatMap(beat => beat.text.match(/\[[^\]]+\]/g) ?? []))];
   const chips = [
     ...new Set([
@@ -233,7 +284,13 @@ export function ScriptCard({
           </div>
         )}
 
-        {script.exampleStory && (
+        {scriptBusy ? (
+          <div className="mt-3 space-y-2 rounded-2xl border border-[#0b2545]/10 bg-[#0b2545]/[0.03] p-4" aria-label="Generating story">
+            <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-200" />
+            <div className="h-3.5 w-5/6 animate-pulse rounded-full bg-slate-100" />
+          </div>
+        ) : script.exampleStory && (
           <div className="mt-3 rounded-2xl border border-[#0b2545]/10 bg-[#0b2545]/[0.03] p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0b2545]">
@@ -298,20 +355,73 @@ export function ScriptCard({
             transition={{ duration: 0.18 }}
             className="mt-4 space-y-3"
           >
-            <p className="text-xs font-medium text-[#6b7280]">
-              {words} words · ~{seconds}s
-            </p>
-            <div className="divide-y divide-slate-900/[0.06]">
-              {beats.map(beat => (
-                <div key={beat.time} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
-                  <span className="font-mono text-xs font-medium text-[#6c90b8]">{beat.time}</span>
-                  <div>
-                    <strong className="text-xs font-semibold uppercase tracking-wider text-[#181c24]">{beat.label}</strong>
-                    <p className="mt-1 text-sm leading-relaxed text-[#4b5563]">{renderHighlighted(beat.text)}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#6b7280]">
+                {words} words · ~{seconds}s
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingScript(prev => !prev)}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                    editingScript
+                      ? 'border-[#181c24] bg-[#181c24] text-white'
+                      : 'border-slate-900/10 bg-[#f8f9fb] text-[#181c24] hover:bg-[#eff1f4]'
+                  )}
+                >
+                  <Pencil size={11} />
+                  {editingScript ? 'Done editing' : 'Edit script'}
+                </button>
+                <button
+                  type="button"
+                  disabled={scriptBusy}
+                  onClick={() => void regenerateScript(script)}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-900/10 bg-white px-2.5 py-1 text-[11px] font-medium text-[#181c24] transition hover:bg-[#eff1f4] disabled:opacity-60"
+                >
+                  <Sparkles size={11} className="text-[#e85334]" />
+                  {scriptBusy ? 'Generating…' : 'Rewrite with AI'}
+                </button>
+              </div>
             </div>
+            {scriptBusy ? (
+              <div className="divide-y divide-slate-900/[0.06]" aria-label="Generating AI script">
+                {[1, 2, 3].map(row => (
+                  <div key={row} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
+                    <div className="h-3.5 w-12 animate-pulse rounded-full bg-slate-100" />
+                    <div className="space-y-2">
+                      <div className="h-3 w-24 animate-pulse rounded-full bg-slate-200" />
+                      <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-100" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-900/[0.06]">
+                {beats.map((beat, index) => {
+                  const editKey = `${angle}-${format}-${index}`;
+                  return (
+                    <div key={beat.time} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
+                      <span className="font-mono text-xs font-medium text-[#6c90b8]">{beat.time}</span>
+                      <div>
+                        <strong className="text-xs font-semibold uppercase tracking-wider text-[#181c24]">{beat.label}</strong>
+                        {editingScript ? (
+                          <textarea
+                            rows={3}
+                            value={fill(beat.text)}
+                            onChange={event => setEditedBeats(prev => ({ ...prev, [editKey]: event.target.value }))}
+                            aria-label={`Edit ${beat.label}`}
+                            className="mt-1.5 w-full resize-y rounded-xl border border-slate-900/15 bg-[#f8f9fb] px-3 py-2 text-base leading-relaxed text-[#141518] focus:border-[#e85334] focus:bg-white focus:outline-none sm:text-sm"
+                          />
+                        ) : (
+                          <p className="mt-1 text-sm leading-relaxed text-[#4b5563]">{renderHighlighted(beat.text)}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
 

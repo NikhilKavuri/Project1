@@ -99,6 +99,110 @@ function HeroVisual() {
   );
 }
 
+function StudioResultsSkeleton({ embedded = false, label }: { embedded?: boolean; label?: string }) {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label={label || 'Loading workspace'}>
+      {label && (
+        <div className="mx-auto flex max-w-5xl items-center justify-center gap-2 rounded-2xl border border-slate-900/[0.06] bg-white px-4 py-2.5 text-xs font-medium text-[#646975] shadow-sm">
+          <span className="h-2 w-2 animate-ping rounded-full bg-[#e85334]" />
+          <span>{label}</span>
+        </div>
+      )}
+      <BentoGrid>
+        <div className={cn('min-w-0 space-y-4', embedded ? 'md:col-span-12' : 'md:col-span-8')}>
+          <BentoTile className="p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 animate-pulse rounded-full bg-slate-200" />
+                <div className="space-y-2">
+                  <div className="h-4 w-40 animate-pulse rounded-full bg-slate-200" />
+                  <div className="h-3 w-56 animate-pulse rounded-full bg-slate-100" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <div className="h-7 w-24 animate-pulse rounded-full bg-slate-100" />
+                <div className="h-7 w-16 animate-pulse rounded-full bg-slate-100" />
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-2">
+                <div className="h-9 w-20 animate-pulse rounded-xl bg-slate-200" />
+                <div className="h-3 w-44 animate-pulse rounded-full bg-slate-100" />
+              </div>
+              <div className="flex items-end gap-5">
+                {[56, 36, 28].map((h, i) => (
+                  <div key={i} className="flex flex-col items-center gap-2">
+                    <div className="h-4 w-7 animate-pulse rounded-full bg-slate-100" />
+                    <div className="flex h-20 w-7 items-end rounded-full bg-[#f1f3f6] p-1">
+                      <div style={{ height: `${h}%` }} className="w-full animate-pulse rounded-full bg-slate-200" />
+                    </div>
+                    <div className="h-6 w-6 animate-pulse rounded-full bg-slate-200" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </BentoTile>
+
+          <BentoTile className="space-y-4 p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-2">
+                <div className="h-6 w-64 animate-pulse rounded-full bg-slate-200" />
+                <div className="h-5 w-48 animate-pulse rounded-full bg-slate-100" />
+              </div>
+              <div className="h-7 w-24 animate-pulse rounded-full bg-slate-200" />
+            </div>
+            <div className="space-y-2 rounded-2xl bg-[#f8f9fb] p-4">
+              <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-slate-200" />
+              <div className="h-3 w-full animate-pulse rounded-full bg-slate-100" />
+            </div>
+            <div className="space-y-2 rounded-2xl bg-[#0b2545]/[0.03] p-4">
+              <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
+              <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-200" />
+              <div className="h-3.5 w-5/6 animate-pulse rounded-full bg-slate-100" />
+            </div>
+            <div className="divide-y divide-slate-900/[0.06]">
+              {[1, 2, 3].map(row => (
+                <div key={row} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
+                  <div className="h-3.5 w-12 animate-pulse rounded-full bg-slate-100" />
+                  <div className="space-y-2">
+                    <div className="h-3 w-24 animate-pulse rounded-full bg-slate-200" />
+                    <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </BentoTile>
+        </div>
+
+        {!embedded && (
+          <div className="min-w-0 space-y-4 md:col-span-4">
+            <BentoTile className="space-y-3 p-5">
+              <div className="h-4 w-20 animate-pulse rounded-full bg-slate-200" />
+              {[1, 2, 3].map(item => (
+                <div key={item} className="flex items-center justify-between rounded-2xl border border-slate-900/[0.05] p-3.5">
+                  <div className="space-y-2">
+                    <div className="h-3.5 w-36 animate-pulse rounded-full bg-slate-200" />
+                    <div className="h-3 w-24 animate-pulse rounded-full bg-slate-100" />
+                  </div>
+                  <div className="h-5 w-10 animate-pulse rounded-full bg-slate-200" />
+                </div>
+              ))}
+            </BentoTile>
+            <BentoTile className="space-y-3 p-5">
+              <div className="h-4 w-32 animate-pulse rounded-full bg-slate-200" />
+              <div className="flex flex-wrap gap-2">
+                <div className="h-7 w-24 animate-pulse rounded-full bg-slate-100" />
+                <div className="h-7 w-28 animate-pulse rounded-full bg-slate-100" />
+              </div>
+              <div className="h-9 w-full animate-pulse rounded-full bg-slate-100" />
+            </BentoTile>
+          </div>
+        )}
+      </BentoGrid>
+    </div>
+  );
+}
+
 export function Studio({
   live,
   embedded = false,
@@ -449,20 +553,7 @@ export function Studio({
       )}
 
       {busy && (
-        <BlurFade>
-          <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-900/10 bg-white p-6 text-center shadow-sm">
-            <div className="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-[#f1f3f6]">
-              <motion.div
-                className="h-full w-1/2 rounded-full bg-[#e85334]"
-                animate={{ x: ['-100%', '200%'] }}
-                transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
-              />
-            </div>
-            <p className="mt-3 text-xs font-medium text-[#646975]">
-              Reading viewer questions &amp; building scripts…
-            </p>
-          </div>
-        </BlurFade>
+        <StudioResultsSkeleton embedded={embedded} label="Reading viewer questions & building scripts…" />
       )}
 
       {digest && !busy && (() => {
@@ -818,11 +909,7 @@ export function Studio({
           </form>
         </div>
         {loggedIn && hydrating && !digest && !busy && (
-          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-          </div>
+          <StudioResultsSkeleton embedded />
         )}
         {loggedIn && !hydrating && !digest && !busy && (
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -1084,11 +1171,7 @@ export function Studio({
         </div>
 
         {loggedIn && hydrating && !digest && !busy && (
-          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
-          </div>
+          <StudioResultsSkeleton />
         )}
         {loggedIn && !hydrating && !digest && !busy && (
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
