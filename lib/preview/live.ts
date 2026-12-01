@@ -127,18 +127,23 @@ export async function buildFullDigest(input: {
   userId?: string;
   location?: string;
   expand?: boolean;
+  igSession?: { accessToken: string; username: string; userId?: string; authMode?: 'instagram' | 'facebook' };
 }): Promise<{ digest: Digest; fullScripts: Script[]; channelKey: string; newCommentCount: number; discoveredPeers: string[] }> {
   const isInstagramScan = input.reference === 'instagram:latest' || Boolean(extractInstagramShortcode(input.reference));
   if (isInstagramScan) {
     const user = input.userId ? readAppState().users[input.userId] : undefined;
-    if (!user?.instagramAccessToken || !user.instagramUsername) {
+    const accessToken = user?.instagramAccessToken ?? input.igSession?.accessToken;
+    const username = user?.instagramUsername ?? input.igSession?.username;
+    const igUserId = user?.instagramUserId ?? input.igSession?.userId;
+    const authMode = user?.instagramAuthMode ?? input.igSession?.authMode ?? 'instagram';
+    if (!accessToken || !username) {
       throw new ScanError('Connect your Instagram account in Dashboard first to scan your Reels.', 401);
     }
     const igData = await fetchInstagramReelChannelData({
-      accessToken: user.instagramAccessToken,
-      username: user.instagramUsername,
-      userId: user.instagramUserId,
-      authMode: user.instagramAuthMode ?? 'instagram',
+      accessToken,
+      username,
+      userId: igUserId,
+      authMode,
       reelUrl: input.reference === 'instagram:latest' ? undefined : input.reference
     });
     const igQuestions = igData.comments
@@ -161,7 +166,7 @@ export async function buildFullDigest(input: {
     if (igQuestions.length < 3) {
       source = 'peers';
       const discovered = await discoverNicheAndPeers({
-        query: igData.uploads[0]?.title || user.channelHandle || 'Instagram Reels',
+        query: igData.uploads[0]?.title || user?.channelHandle || 'Instagram Reels',
         uploads: igData.uploads,
         location: input.location
       });
@@ -222,7 +227,7 @@ export async function buildFullDigest(input: {
           text: comment.rawText,
           likes: comment.likeCount,
           url: igIds.has(comment.id)
-            ? (input.reference.startsWith('http') ? input.reference : `https://instagram.com/${user.instagramUsername}`)
+            ? (input.reference.startsWith('http') ? input.reference : `https://instagram.com/${username}`)
             : 'https://www.youtube.com/watch?' + new URLSearchParams({ v: comment.videoId, lc: comment.id })
         })),
       topShortDna: igData.topShortDna[0]
@@ -230,7 +235,7 @@ export async function buildFullDigest(input: {
     const scripts = await generateScriptsWithGemini(scriptInputs, creatorContext);
 
     return {
-      channelKey: `ig:${user.instagramUsername.toLowerCase()}`,
+      channelKey: `ig:${username.toLowerCase()}`,
       newCommentCount: combinedQuestions.length,
       discoveredPeers,
       fullScripts: scripts,

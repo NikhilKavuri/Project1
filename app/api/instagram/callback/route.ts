@@ -39,8 +39,22 @@ export async function GET(request: NextRequest) {
 
     const response = NextResponse.redirect(new URL('/dashboard?instagram=connected', origin));
     response.cookies.delete('clipspill-ig-state');
+    response.cookies.set('clipspill-ig-session', JSON.stringify({
+      accessToken: token.accessToken,
+      username: token.username,
+      userId: token.userId,
+      authMode: token.authMode,
+      expiresAt: token.expiresAt
+    }), {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: origin.startsWith('https:'),
+      path: '/',
+      maxAge: 60 * 86_400
+    });
     return response;
-  } catch {
-    return NextResponse.redirect(new URL('/dashboard?instagram=error', origin));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Could not complete Instagram sign-in.';
+    return NextResponse.redirect(new URL(`/dashboard?instagram=error&reason=${encodeURIComponent(reason)}`, origin));
   }
 }

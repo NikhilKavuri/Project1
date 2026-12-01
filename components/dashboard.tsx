@@ -116,7 +116,8 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         } else if (igStatus === 'not_configured') {
           notify('Instagram connection is not enabled on this server yet.', 'error');
         } else if (igStatus === 'error') {
-          notify('Could not complete Instagram sign-in. Check your Meta app redirect URI and try again.', 'error');
+          const reason = new URLSearchParams(window.location.search).get('reason');
+          notify(reason || 'Could not complete Instagram sign-in. Check your Meta app redirect URI and try again.', 'error');
         }
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Could not load dashboard.', 'error');

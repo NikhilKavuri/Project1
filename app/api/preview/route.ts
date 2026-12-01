@@ -152,9 +152,16 @@ async function handlePreview({
   }
 
   const location = userState?.city && userState?.country ? `${userState.city}, ${userState.country}` : undefined;
+  let igSession: { accessToken: string; username: string; userId?: string; authMode?: 'instagram' | 'facebook' } | undefined;
+  try {
+    const rawIg = request.cookies.get('clipspill-ig-session')?.value;
+    if (rawIg) igSession = JSON.parse(rawIg);
+  } catch {
+    igSession = undefined;
+  }
   let result: Awaited<ReturnType<typeof buildFullDigest>>;
   try {
-    result = await buildFullDigest({ reference, topic, peers, userId, location, expand });
+    result = await buildFullDigest({ reference, topic, peers, userId, location, expand, igSession });
   } catch (error) {
     const canFallbackToTopic = Boolean(
       reference
@@ -165,7 +172,7 @@ async function handlePreview({
       && error.status === 404
     );
     if (!canFallbackToTopic) throw error;
-    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, userId, location, expand });
+    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, userId, location, expand, igSession });
   }
   const { digest, fullScripts, discoveredPeers } = result;
 

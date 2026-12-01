@@ -19,11 +19,22 @@ async function resolveUserId(request: NextRequest): Promise<{ userId: string; em
 export async function GET(request: NextRequest) {
   const { userId, email } = await resolveUserId(request);
   const userState = getOrCreateUserState(userId, email);
+  let igCookie: { username?: string; accessToken?: string } | null = null;
+  try {
+    const raw = request.cookies.get('clipspill-ig-session')?.value;
+    if (raw) igCookie = JSON.parse(raw) as { username?: string; accessToken?: string };
+  } catch {
+    igCookie = null;
+  }
   const { instagramAccessToken, ...safeAccount } = userState;
+  const connected = Boolean(instagramAccessToken || igCookie?.accessToken);
+  const username = userState.instagramUsername ?? igCookie?.username;
   return Response.json({
     account: {
       ...safeAccount,
-      instagramConnected: Boolean(instagramAccessToken)
+      instagramUsername: username,
+      instagramUrl: username ? `https://instagram.com/${username}` : safeAccount.instagramUrl,
+      instagramConnected: connected
     }
   });
 }

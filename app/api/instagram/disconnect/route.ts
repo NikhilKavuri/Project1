@@ -25,5 +25,7 @@ export async function POST(request: NextRequest) {
     writeAppState(state);
   }
 
-  return NextResponse.json({ disconnected: true });
+  const response = NextResponse.json({ disconnected: true });
+  response.cookies.delete('clipspill-ig-session');
+  return response;
 }
