@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 
 export const metadata = {
   title: 'Privacy Policy — ClipSpill',
-  description: 'How ClipSpill handles YouTube, Instagram, and creator account data.'
+  description: 'How ClipSpill handles YouTube and creator account data.'
 };
 
 export default function PrivacyPage() {
@@ -33,28 +33,28 @@ export default function PrivacyPage() {
             <section>
               <h2 className="text-base font-semibold text-[#141518]">1. Information We Collect</h2>
               <p className="mt-1.5">
-                When you use ClipSpill, we collect your account email, creator channel preferences (such as your YouTube handle, competitor handles, and city/country), and—when you choose to connect your Instagram account—your Instagram username, user ID, and an access token used solely to read your Reels and their viewer comments.
+                When you use ClipSpill, we collect your account email and creator channel preferences (such as your YouTube handle, competitor handles, and city/country).
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-semibold text-[#141518]">2. How We Use Your Data</h2>
               <p className="mt-1.5">
-                We use your connected YouTube and Instagram data strictly to surface unanswered viewer questions, group recurring topics, and generate short-form video scripts and draft replies for your own content workflow. We do not sell, rent, or share your personal data or tokens with third-party advertisers.
+                We use your YouTube channel preferences strictly to surface unanswered viewer questions, group recurring topics, and generate short-form video scripts and draft replies for your own YouTube Shorts and Instagram Reels workflow. We do not sell, rent, or share your personal data with third-party advertisers.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-semibold text-[#141518]">3. Third-Party Services</h2>
               <p className="mt-1.5">
-                ClipSpill connects with YouTube Data APIs, Meta / Instagram Graph APIs, Supabase authentication, and AI processing services solely to deliver the features you request.
+                ClipSpill connects with YouTube Data APIs, Supabase authentication, and AI processing services solely to deliver the features you request.
               </p>
             </section>
 
             <section>
               <h2 className="text-base font-semibold text-[#141518]">4. Data Retention &amp; Deletion</h2>
               <p className="mt-1.5">
-                You can disconnect your Instagram account at any time from your ClipSpill Dashboard, which immediately removes your stored Instagram access token from your active account state. To request full deletion of your account data, contact us at the support email listed in your account settings.
+                You can update or clear your channel preferences at any time from your ClipSpill Dashboard. To request full deletion of your account data, contact us at the support email listed in your account settings.
               </p>
             </section>
           </div>

@@ -1,8 +1,16 @@
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { AuthCard } from '@/components/auth-card';
 
+export const dynamic = 'force-dynamic';
+
 export default function LoginPage() {
+  const cookieStore = cookies();
+  if (cookieStore.get('clipspill-access')?.value || cookieStore.get('clipspill-refresh')?.value) {
+    redirect('/dashboard');
+  }
   return (
     <main className="relative min-h-screen bg-white md:grid md:place-items-center md:bg-[#f1f3f6] md:px-4 md:py-6">
       <div className="w-full md:max-w-[880px]">

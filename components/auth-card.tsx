@@ -39,7 +39,7 @@ export function AuthCard({
       if (!response.ok) throw new Error(data.error ?? 'Authentication failed.');
       if (data.email) {
         if (onSuccess) onSuccess();
-        else window.location.href = '/dashboard';
+        else window.location.replace('/dashboard');
       } else {
         setStatus(data.message ?? 'Check your email to confirm your account, then sign in.');
       }

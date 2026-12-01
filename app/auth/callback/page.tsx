@@ -25,7 +25,7 @@ export default function AuthCallbackPage() {
       const expires_in = Number(hash.get('expires_in') || 3600);
 
       if (!access_token || !refresh_token) {
-        router.replace('/dashboard');
+        window.location.replace('/dashboard');
         return;
       }
 
@@ -39,7 +39,7 @@ export default function AuthCallbackPage() {
         setError(body.error ?? 'Could not complete Google sign-in.');
         return;
       }
-      router.replace('/dashboard');
+      window.location.replace('/dashboard');
     }
     void finish();
   }, [router]);

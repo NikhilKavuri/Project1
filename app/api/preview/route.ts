@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractInstagramShortcode } from '@/lib/instagram/client';
 import { buildFullDigest, ScanError, takeScanSlot } from '@/lib/preview/live';
 import { applyPreviewRedaction, getOrCreateUserState, readAppState, writeAppState } from '@/lib/store/appState';
 import { currentUser, isSupabaseConfigured } from '@/lib/supabase';
@@ -64,17 +63,6 @@ export async function POST(request: NextRequest) {
 
     if (!reference && !topic && !peers.length) {
       return Response.json({ error: 'Enter a YouTube @handle, URL, or topic.' }, { status: 400 });
-    }
-
-    const isInstagramRef = reference === 'instagram:latest' || Boolean(extractInstagramShortcode(reference)) || /instagram\.com/i.test(reference);
-    if (isInstagramRef) {
-      if (!userId) {
-        return Response.json(
-          { error: 'Sign in and connect your Instagram account in Dashboard to scan Instagram Reel comments.' },
-          { status: 401 }
-        );
-      }
-      return await handlePreview({ reference, topic, peers, userId, expand, request });
     }
 
     const ref = reference ? normalizeHandle(reference) : null;
@@ -152,16 +140,9 @@ async function handlePreview({
   }
 
   const location = userState?.city && userState?.country ? `${userState.city}, ${userState.country}` : undefined;
-  let igSession: { accessToken: string; username: string; userId?: string; authMode?: 'instagram' | 'facebook' } | undefined;
-  try {
-    const rawIg = request.cookies.get('clipspill-ig-session')?.value;
-    if (rawIg) igSession = JSON.parse(rawIg);
-  } catch {
-    igSession = undefined;
-  }
   let result: Awaited<ReturnType<typeof buildFullDigest>>;
   try {
-    result = await buildFullDigest({ reference, topic, peers, userId, location, expand, igSession });
+    result = await buildFullDigest({ reference, topic, peers, userId, location, expand });
   } catch (error) {
     const canFallbackToTopic = Boolean(
       reference
@@ -172,7 +153,7 @@ async function handlePreview({
       && error.status === 404
     );
     if (!canFallbackToTopic) throw error;
-    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, userId, location, expand, igSession });
+    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, userId, location, expand });
   }
   const { digest, fullScripts, discoveredPeers } = result;
 

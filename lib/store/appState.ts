@@ -25,12 +25,6 @@ export type UserAccountState = {
   competitorHandles: string[];
   city?: string;
   country?: string;
-  instagramUrl?: string;
-  instagramAccessToken?: string;
-  instagramUsername?: string;
-  instagramUserId?: string;
-  instagramAuthMode?: 'instagram' | 'facebook';
-  instagramTokenExpiresAt?: string;
   onboarded?: boolean;
   lastSyncedAt: string | null;
   nextRunAt: string;

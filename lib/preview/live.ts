@@ -4,8 +4,7 @@ import { generateScriptsWithGemini } from '../ai/generateScripts';
 import { selectGrowthTopics } from '../comments/fallbackHijacker';
 import { isQuestion } from '../comments/questionFilter';
 import { clusterWithGemini, makeBatch, type Comment } from '../comments/zeroHallucinationCluster';
-import { claimClusterForUser, readAppState } from '../store/appState';
-import { extractInstagramShortcode, fetchInstagramReelChannelData } from '../instagram/client';
+import { claimClusterForUser } from '../store/appState';
 import { YouTubeClient, type Creator, type Upload } from '../youtube/client';
 import { getMockChannelFixture, getMockCompetitorClusters } from './mockFixtures';
 import { makeScript } from './scripts';
@@ -127,132 +126,7 @@ export async function buildFullDigest(input: {
   userId?: string;
   location?: string;
   expand?: boolean;
-  igSession?: { accessToken: string; username: string; userId?: string; authMode?: 'instagram' | 'facebook' };
 }): Promise<{ digest: Digest; fullScripts: Script[]; channelKey: string; newCommentCount: number; discoveredPeers: string[] }> {
-  const isInstagramScan = input.reference === 'instagram:latest' || Boolean(extractInstagramShortcode(input.reference));
-  if (isInstagramScan) {
-    const user = input.userId ? readAppState().users[input.userId] : undefined;
-    const accessToken = user?.instagramAccessToken ?? input.igSession?.accessToken;
-    const username = user?.instagramUsername ?? input.igSession?.username;
-    const igUserId = user?.instagramUserId ?? input.igSession?.userId;
-    const authMode = user?.instagramAuthMode ?? input.igSession?.authMode ?? 'instagram';
-    if (!accessToken || !username) {
-      throw new ScanError('Connect your Instagram account in Dashboard first to scan your Reels.', 401);
-    }
-    const igData = await fetchInstagramReelChannelData({
-      accessToken,
-      username,
-      userId: igUserId,
-      authMode,
-      reelUrl: input.reference === 'instagram:latest' ? undefined : input.reference
-    });
-    const igQuestions = igData.comments
-      .filter(comment => comment.ownerReplied === false && isQuestion(comment.rawText))
-      .sort((a, b) => b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt))
-      .slice(0, 90);
-
-    let combinedQuestions = [...igQuestions];
-    let nicheLabel = 'Instagram Reels';
-    let source: 'own' | 'peers' = 'own';
-    const notes: string[] = [];
-    let discoveredPeers: string[] = [];
-    const scannedChannelsMeta = [{
-      title: igData.creator.title,
-      handle: igData.creator.handle,
-      avatarUrl: null as string | null,
-      subscriberCount: null as number | null
-    }];
-
-    if (igQuestions.length < 3) {
-      source = 'peers';
-      const discovered = await discoverNicheAndPeers({
-        query: igData.uploads[0]?.title || user?.channelHandle || 'Instagram Reels',
-        uploads: igData.uploads,
-        location: input.location
-      });
-      nicheLabel = discovered.nicheLabel;
-      discoveredPeers = discovered.peerHandles.slice(0, 3);
-      if (discoveredPeers.length) {
-        const peerResults = await Promise.all(
-          discoveredPeers.map(peer => scanChannel(peer, 72, 3).catch(() => null))
-        );
-        const peerChannels = peerResults.filter((r): r is ChannelData => Boolean(r));
-        for (const ch of peerChannels) {
-          scannedChannelsMeta.push({
-            title: ch.creator.title,
-            handle: ch.creator.handle,
-            avatarUrl: ch.creator.avatarUrl,
-            subscriberCount: ch.creator.subscriberCount
-          });
-        }
-        const peerQuestions = peerChannels
-          .flatMap(ch => {
-            const ownerHandle = ch.creator.handle.toLowerCase();
-            return ch.comments.filter(c =>
-              c.ownerReplied === false
-              && c.authorHandle.toLowerCase() !== ownerHandle
-              && !/https?:\/\//i.test(c.rawText)
-              && isQuestion(c.rawText)
-            );
-          })
-          .sort((a, b) => b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt));
-        combinedQuestions = [...igQuestions, ...peerQuestions].slice(0, 90);
-        const peerList = peerChannels.map(c => c.creator.handle).join(', ') || discoveredPeers.join(', ');
-        notes.push(
-          `Growth Mode Active: Your Instagram Reel had ${igQuestions.length} unanswered ${igQuestions.length === 1 ? 'question' : 'questions'}, so we scanned ${peerChannels.length || discoveredPeers.length} niche creators (${peerList}) to surface audience questions for your next Reel.`
-        );
-      }
-    } else {
-      notes.push(`Scanned ${igQuestions.length} unanswered viewer questions from your Instagram Reel.`);
-    }
-
-    if (!combinedQuestions.length) {
-      throw new ScanError('No unanswered viewer questions found on that Instagram Reel or niche peers yet. Try again shortly.', 422);
-    }
-
-    const batch = makeBatch(combinedQuestions);
-    const topics = await clusterWithGemini(batch, process.env.GEMINI_API_KEY ?? '', process.env.GEMINI_MODEL);
-    const id = randomUUID();
-    const creatorContext = igData.uploads.slice(0, 4).map(u => `- ${u.title}: ${u.description.slice(0, 140)}`).join('\n');
-    const igIds = new Set(igQuestions.map(q => q.id));
-    const scriptInputs = topics.slice(0, 3).map((topic, index) => ({
-      id: `${id}-${index}`,
-      title: topic.topicTitle,
-      receipts: topic.matchedIndices
-        .map(batchIndex => batch[batchIndex])
-        .sort((a, b) => b.likeCount - a.likeCount)
-        .map(comment => ({
-          id: comment.id,
-          author: comment.authorHandle,
-          text: comment.rawText,
-          likes: comment.likeCount,
-          url: igIds.has(comment.id)
-            ? (input.reference.startsWith('http') ? input.reference : `https://instagram.com/${username}`)
-            : 'https://www.youtube.com/watch?' + new URLSearchParams({ v: comment.videoId, lc: comment.id })
-        })),
-      topShortDna: igData.topShortDna[0]
-    }));
-    const scripts = await generateScriptsWithGemini(scriptInputs, creatorContext);
-
-    return {
-      channelKey: `ig:${username.toLowerCase()}`,
-      newCommentCount: combinedQuestions.length,
-      discoveredPeers,
-      fullScripts: scripts,
-      digest: {
-        id,
-        createdAt: new Date().toISOString(),
-        source,
-        niche: nicheLabel,
-        channel: scannedChannelsMeta[0],
-        channels: scannedChannelsMeta,
-        scripts,
-        notes,
-        topShortDna: igData.topShortDna
-      }
-    };
-  }
-
   const lookbackHours = input.expand ? 336 : 72;
   const maxVideos = input.expand ? 6 : 3;
   const own = input.reference ? await scanChannel(input.reference, lookbackHours, maxVideos) : null;

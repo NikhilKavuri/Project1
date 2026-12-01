@@ -121,6 +121,7 @@ export function Studio({
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [remainingTries, setRemainingTries] = useState<number>(2);
   const [loggedIn, setLoggedIn] = useState(initialLoggedIn);
+  const [hydrating, setHydrating] = useState(initialLoggedIn);
   const [channelsHovered, setChannelsHovered] = useState(false);
   const [channelsPinned, setChannelsPinned] = useState(false);
   const runScanRef = useRef<(targetQuery: string, targetPeers: string[]) => Promise<void>>();
@@ -169,20 +170,16 @@ export function Studio({
           if (dashRes.ok) {
             const dash = await dashRes.json();
             if (!dash.account?.onboarded && !embedded) {
-              window.location.href = '/dashboard';
+              window.location.replace('/dashboard');
               return;
             }
             if (active && dash.account) {
               const handle = dash.account.channelHandle || '';
               const savedPeers = Array.isArray(dash.account.competitorHandles) ? dash.account.competitorHandles.slice(0, 5) : [];
-              const urlQuery = new URLSearchParams(window.location.search).get('q') || '';
-              if (urlQuery) setQuery(urlQuery);
-              else if (handle) setQuery(prev => prev || handle);
+              if (handle) setQuery(prev => prev || handle);
               setPeers(savedPeers);
               if (dash.account.city && dash.account.country) setLocationLabel(`${dash.account.city}, ${dash.account.country}`);
-              if (urlQuery === 'instagram:latest') {
-                void runScanRef.current?.('instagram:latest', []);
-              } else if (Array.isArray(dash.account.digests) && dash.account.digests.length) {
+              if (Array.isArray(dash.account.digests) && dash.account.digests.length) {
                 setSavedDigests(dash.account.digests.slice(0, 3));
                 setDigest(dash.account.digests[0]);
                 setSelected(0);
@@ -229,6 +226,8 @@ export function Studio({
         }
       } catch {
         // Fresh workspace
+      } finally {
+        if (active) setHydrating(false);
       }
     }
     void loadInitial();
@@ -811,7 +810,14 @@ export function Studio({
             </ShimmerButton>
           </form>
         </div>
-        {loggedIn && !digest && !busy && (
+        {loggedIn && hydrating && !digest && !busy && (
+          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+          </div>
+        )}
+        {loggedIn && !hydrating && !digest && !busy && (
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <BlurFade delay={0.03}>
               <BentoTile className="flex h-full flex-col justify-between p-5">
@@ -925,21 +931,21 @@ export function Studio({
                     <span className="h-2 w-2 rounded-full bg-[#e85334]" /> YouTube Shorts
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-3 py-1 text-[11px] font-semibold text-[#141518] shadow-sm">
-                    <span className="h-2 w-2 rounded-full bg-[#0b2545]" /> Instagram Reels
+                    <span className="h-2 w-2 rounded-full bg-[#0b2545]" /> Instagram Reels Ready
                   </span>
                 </div>
                 <h1 className="mt-3 text-3xl font-extrabold uppercase leading-[1.03] tracking-tight text-[#141518] sm:text-5xl lg:text-[54px]">
                   Viewer questions to ready scripts
                 </h1>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-[#646975]">
-                  Connect your Instagram or paste any YouTube @handle, Reel link, or topic to turn repeated comments into 35-second scripts.
+                  Turn repeated YouTube viewer questions into 35-second scripts ready for both YouTube Shorts &amp; Instagram Reels.
                 </p>
 
                 <form onSubmit={submit} className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
                   <div className="relative flex-1">
                     <input
                       aria-label="Search channel or topic"
-                      placeholder="Search @channel, YouTube/Reel link, or topic..."
+                      placeholder="Search @channel, video link, or topic..."
                       value={query}
                       disabled={busy}
                       maxLength={600}
@@ -982,8 +988,8 @@ export function Studio({
             {[
               {
                 icon: Search,
-                title: 'YOUTUBE + INSTAGRAM RADAR',
-                desc: 'Connect Instagram to scan your latest Reel, or paste any @handle, Reel/video link, or niche topic.'
+                title: 'COMMENT RADAR',
+                desc: 'Paste any YouTube @handle, video link, or niche topic to surface unanswered questions viewers keep asking.'
               },
               {
                 icon: MessageSquareText,
@@ -992,8 +998,8 @@ export function Studio({
               },
               {
                 icon: Clapperboard,
-                title: '35S STORY + EDITABLE SCRIPTS',
-                desc: 'Get a ready example story, editable Shorts & Reels beats with swappable chips, and reply stickers.'
+                title: '35S SHORTS + REELS SCRIPTS',
+                desc: 'Get a ready example story, unified Shorts & Reels beats with swappable chips, and reply stickers.'
               }
             ].map((card, index) => {
               const Icon = card.icon;
@@ -1070,7 +1076,14 @@ export function Studio({
           </form>
         </div>
 
-        {loggedIn && !digest && !busy && (
+        {loggedIn && hydrating && !digest && !busy && (
+          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+            <div className="h-44 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-5" />
+          </div>
+        )}
+        {loggedIn && !hydrating && !digest && !busy && (
           <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <BlurFade delay={0.03}>
               <BentoTile className="flex h-full flex-col justify-between p-5">

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft, ArrowUpRight, CalendarDays, Check, Clipboard, History,
-  Instagram, LogOut, MessageSquareReply, Radar, RefreshCw, Sparkles, TrendingUp, Users
+  LogOut, MessageSquareReply, Radar, RefreshCw, Sparkles, TrendingUp, Users
 } from 'lucide-react';
 import type { Digest } from '../lib/preview/types';
 import { isLockedScript } from '../lib/preview/types';
@@ -58,7 +58,6 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
   const [peers, setPeers] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
-  const [instagramUrl, setInstagramUrl] = useState('');
   const [frequencyHours, setFrequencyHours] = useState(48);
   const [preferredHourIst, setPreferredHourIst] = useState(9);
   const [triggerOnNewUpload, setTriggerOnNewUpload] = useState(false);
@@ -92,7 +91,6 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
     setPeers(next.competitorHandles.join(', '));
     setCity(next.city ?? '');
     setCountry(next.country ?? '');
-    setInstagramUrl(next.instagramUrl ?? '');
     setFrequencyHours(next.frequencyHours);
     setPreferredHourIst(next.preferredHourIst);
     setTriggerOnNewUpload(next.triggerOnNewUpload);
@@ -110,15 +108,6 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         ]);
         setAccount(acct);
         applyState(dash.account);
-        const igStatus = new URLSearchParams(window.location.search).get('instagram');
-        if (igStatus === 'connected') {
-          notify('Instagram account connected! You can now scan your latest Reels.', 'success');
-        } else if (igStatus === 'not_configured') {
-          notify('Instagram connection is not enabled on this server yet.', 'error');
-        } else if (igStatus === 'error') {
-          const reason = new URLSearchParams(window.location.search).get('reason');
-          notify(reason || 'Could not complete Instagram sign-in. Check your Meta app redirect URI and try again.', 'error');
-        }
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Could not load dashboard.', 'error');
       } finally {
@@ -138,8 +127,7 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         channelHandle,
         city,
         country,
-        competitorHandles: peers.split(/[\s,]+/).filter(Boolean),
-        instagramUrl
+        competitorHandles: peers.split(/[\s,]+/).filter(Boolean)
       });
       applyState(data.account);
       setEditingOnboarding(false);
@@ -263,7 +251,10 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
         </header>
 
         {!ready ? (
-          <BentoTile className="py-12 text-center text-xs text-[#646975]">Loading workspace…</BentoTile>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            <div className="h-56 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-6 md:col-span-7" />
+            <div className="h-56 animate-pulse rounded-3xl border border-slate-900/[0.06] bg-white p-6 md:col-span-5" />
+          </div>
         ) : !isUnlockedDashboard ? (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7">
@@ -331,43 +322,6 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                     onChange={e => setPeers(e.target.value)}
                   />
                 </label>
-
-                <label className="grid gap-1.5 text-xs font-semibold text-[#141518]">
-                  <span>Instagram Profile Link (optional)</span>
-                  <input
-                    className={inputCls}
-                    placeholder="https://instagram.com/yourhandle"
-                    value={instagramUrl}
-                    onChange={e => setInstagramUrl(e.target.value)}
-                  />
-                </label>
-
-                <div className="rounded-2xl border border-slate-900/10 bg-[#f8f9fb] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e85334]/10 text-[#e85334]">
-                        <Instagram size={18} />
-                      </span>
-                      <div>
-                        <p className="text-xs font-semibold text-[#141518]">Instagram Creator Account</p>
-                        <p className="text-[11px] text-[#646975]">
-                          {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
-                            ? `Connected as @${state?.instagramUsername}`
-                            : 'Connect your Instagram to read your latest Reels'}
-                        </p>
-                      </div>
-                    </div>
-                    <a
-                      href="/api/instagram/connect"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/15 bg-white px-4 py-2 text-xs font-semibold text-[#141518] shadow-sm transition hover:bg-slate-50"
-                    >
-                      <Instagram size={13} className="text-[#e85334]" />
-                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
-                        ? 'Reconnect Instagram'
-                        : 'Connect Instagram'}
-                    </a>
-                  </div>
-                </div>
 
                 <div className="flex flex-wrap gap-2 pt-2">
                   <ShimmerButton type="submit" disabled={busy} className="flex-1 bg-[#0b2545]">
@@ -575,7 +529,7 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                 <BentoTile className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="inline-flex items-center gap-2 text-base font-semibold text-[#141518]">
-                      <Instagram size={16} className="text-[#e85334]" /> Connected Accounts
+                      <Radar size={16} className="text-[#e85334]" /> Your Channel Setup
                     </h2>
                     <button
                       type="button"
@@ -587,54 +541,13 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                   </div>
 
                   <div className="rounded-2xl bg-[#f1f3f6] p-4 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-[#141518]">Instagram Creator</p>
-                        <p className="mt-1 text-[#646975]">
-                          {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
-                            ? `Connected as @${state?.instagramUsername}`
-                            : instagramUrl || 'Connect your Instagram to scan your latest Reels.'}
-                        </p>
-                      </div>
-                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected && (
-                        <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Connected
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <a
-                        href="/api/instagram/connect"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#141518] px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
-                      >
-                        <Instagram size={13} className="text-[#e85334]" />
-                        {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected
-                          ? 'Reconnect Instagram'
-                          : 'Connect Instagram Account'}
-                      </a>
-                      {(state as (UserAccountState & { instagramConnected?: boolean }) | null)?.instagramConnected && (
-                        <>
-                          <Link
-                            href="/?q=instagram:latest"
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#123663]"
-                          >
-                            <Sparkles size={13} className="text-[#e85334]" /> Scan Latest Reel
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await fetch('/api/instagram/disconnect', { method: 'POST' });
-                              const dash = await api('/api/dashboard');
-                              applyState(dash.account);
-                              setStatus('Instagram account disconnected.');
-                            }}
-                            className="rounded-full border border-slate-900/15 bg-white px-3.5 py-2 text-xs font-medium text-[#646975] hover:text-[#141518]"
-                          >
-                            Disconnect
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    <p className="font-semibold text-[#141518]">{state?.channelHandle || 'Channel not configured'}</p>
+                    <p className="mt-1 text-[#646975]">
+                      {state?.city && state?.country ? `${state.city}, ${state.country}` : 'Add your channel & location to personalize Niche Peers.'}
+                    </p>
+                    <p className="mt-2 text-[11px] text-[#646975]">
+                      Every generated script is unified for both <span className="font-semibold text-[#141518]">YouTube Shorts</span> &amp; <span className="font-semibold text-[#141518]">Instagram Reels</span>.
+                    </p>
                   </div>
 
                   <div className="rounded-2xl border border-slate-900/10 bg-white p-4 text-xs">
