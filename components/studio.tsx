@@ -475,6 +475,54 @@ export function Studio({
         const showChannelsPopover = hasMultipleChannels && (channelsHovered || channelsPinned);
         const primaryChannel = scannedChannels[0];
         const commaSeparatedNames = scannedChannels.map(c => c.title).join(', ');
+        const channelHeaderContent = (
+          <>
+            {scannedChannels.length > 0 && (
+              <div className="flex shrink-0 -space-x-2.5">
+                {scannedChannels.slice(0, 5).map((ch, idx) => (
+                  ch.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={`${ch.handle}-${idx}`}
+                      src={ch.avatarUrl}
+                      alt={ch.title}
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-sm sm:h-11 sm:w-11"
+                    />
+                  ) : (
+                    <div
+                      key={`${ch.handle}-${idx}`}
+                      className="grid h-10 w-10 place-items-center rounded-full border-2 border-white bg-[#141518] text-xs font-bold text-white shadow-sm sm:h-11 sm:w-11"
+                    >
+                      {ch.title.slice(0, 1).toUpperCase()}
+                    </div>
+                  )
+                ))}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-base font-semibold tracking-tight text-[#141518] sm:text-xl">
+                {hasMultipleChannels
+                  ? commaSeparatedNames
+                  : primaryChannel
+                    ? primaryChannel.title
+                    : 'Question Demand'}
+              </h2>
+              <p className="mt-0.5 truncate text-xs font-medium text-[#646975]">
+                {hasMultipleChannels
+                  ? `${scannedChannels.length} channels scanned · ${digest.niche} · ${digest.source === 'peers' ? 'Growth Mode' : 'Channel'}`
+                  : (
+                    <>
+                      {primaryChannel
+                        ? `${primaryChannel.handle}${primaryChannel.subscriberCount !== null ? ` · ${primaryChannel.subscriberCount.toLocaleString()} subscribers` : ''} · `
+                        : ''}
+                      {digest.niche} · {digest.source === 'peers' ? 'Growth Mode' : 'Channel'}
+                    </>
+                  )}
+              </p>
+            </div>
+          </>
+        );
         return (
         <BentoGrid>
           <div className={cn('min-w-0 space-y-4', embedded ? 'md:col-span-12' : 'md:col-span-8')}>
@@ -486,62 +534,21 @@ export function Studio({
                     onMouseEnter={() => { if (hasMultipleChannels) setChannelsHovered(true); }}
                     onMouseLeave={() => { if (hasMultipleChannels) setChannelsHovered(false); }}
                   >
-                    <button
-                      type="button"
-                      disabled={!hasMultipleChannels}
-                      aria-expanded={hasMultipleChannels ? showChannelsPopover : undefined}
-                      aria-label={hasMultipleChannels ? `Show all ${scannedChannels.length} scanned channels` : undefined}
-                      onClick={() => { if (hasMultipleChannels) setChannelsPinned(prev => !prev); }}
-                      className={cn(
-                        'flex w-full min-w-0 items-center gap-3 text-left',
-                        hasMultipleChannels ? 'cursor-pointer rounded-2xl transition hover:opacity-90' : 'cursor-default'
-                      )}
-                    >
-                      {scannedChannels.length > 0 && (
-                        <div className="flex shrink-0 -space-x-2.5">
-                          {scannedChannels.slice(0, 5).map((ch, idx) => (
-                            ch.avatarUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                key={`${ch.handle}-${idx}`}
-                                src={ch.avatarUrl}
-                                alt={ch.title}
-                                referrerPolicy="no-referrer"
-                                className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-sm sm:h-11 sm:w-11"
-                              />
-                            ) : (
-                              <div
-                                key={`${ch.handle}-${idx}`}
-                                className="grid h-10 w-10 place-items-center rounded-full border-2 border-white bg-[#141518] text-xs font-bold text-white shadow-sm sm:h-11 sm:w-11"
-                              >
-                                {ch.title.slice(0, 1).toUpperCase()}
-                              </div>
-                            )
-                          ))}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-base font-semibold tracking-tight text-[#141518] sm:text-xl">
-                          {hasMultipleChannels
-                            ? commaSeparatedNames
-                            : primaryChannel
-                              ? primaryChannel.title
-                              : 'Question Demand'}
-                        </h2>
-                        <p className="mt-0.5 truncate text-xs font-medium text-[#646975]">
-                          {hasMultipleChannels
-                            ? `${scannedChannels.length} channels scanned · ${digest.niche} · ${digest.source === 'peers' ? 'Growth Mode' : 'Channel'}`
-                            : (
-                              <>
-                                {primaryChannel
-                                  ? `${primaryChannel.handle}${primaryChannel.subscriberCount !== null ? ` · ${primaryChannel.subscriberCount.toLocaleString()} subscribers` : ''} · `
-                                  : ''}
-                                {digest.niche} · {digest.source === 'peers' ? 'Growth Mode' : 'Channel'}
-                              </>
-                            )}
-                        </p>
+                    {hasMultipleChannels ? (
+                      <button
+                        type="button"
+                        aria-expanded={showChannelsPopover}
+                        aria-label={`Show all ${scannedChannels.length} scanned channels`}
+                        onClick={() => setChannelsPinned(prev => !prev)}
+                        className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl text-left transition hover:opacity-90"
+                      >
+                        {channelHeaderContent}
+                      </button>
+                    ) : (
+                      <div className="flex w-full min-w-0 items-center gap-3 text-left">
+                        {channelHeaderContent}
                       </div>
-                    </button>
+                    )}
 
                     {showChannelsPopover && (
                       <div
