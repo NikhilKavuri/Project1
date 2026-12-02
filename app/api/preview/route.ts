@@ -53,7 +53,11 @@ export async function POST(request: NextRequest) {
     const peers: string[] = Array.isArray(body.peers)
       ? body.peers.filter((v: unknown): v is string => typeof v === 'string').slice(0, 5)
       : [];
+    const excludePeers: string[] = Array.isArray(body.excludePeers)
+      ? body.excludePeers.filter((v: unknown): v is string => typeof v === 'string').slice(0, 15)
+      : [];
     const expand = Boolean(body.expand);
+    const refreshIdeas = Boolean(body.refreshIdeas);
 
     let userId = typeof body.userId === 'string' ? body.userId : undefined;
     if (!userId && isSupabaseConfigured()) {
@@ -67,10 +71,10 @@ export async function POST(request: NextRequest) {
 
     const ref = reference ? normalizeHandle(reference) : null;
     if (reference && !ref && !topic) {
-      return await handlePreview({ reference: '', topic: reference, peers, userId, expand, request });
+      return await handlePreview({ reference: '', topic: reference, peers, excludePeers, refreshIdeas, userId, expand, request });
     }
 
-    return await handlePreview({ reference, topic, peers, userId, expand, request });
+    return await handlePreview({ reference, topic, peers, excludePeers, refreshIdeas, userId, expand, request });
   } catch (error) {
     console.error('[preview]', error);
     if (error instanceof ScanError) return Response.json({ error: error.message }, { status: error.status });
@@ -83,6 +87,8 @@ async function handlePreview({
   reference,
   topic,
   peers,
+  excludePeers,
+  refreshIdeas,
   userId,
   expand,
   request
@@ -90,6 +96,8 @@ async function handlePreview({
   reference: string;
   topic: string;
   peers: string[];
+  excludePeers?: string[];
+  refreshIdeas?: boolean;
   userId?: string;
   expand?: boolean;
   request: NextRequest;
@@ -142,7 +150,7 @@ async function handlePreview({
   const location = userState?.city && userState?.country ? `${userState.city}, ${userState.country}` : undefined;
   let result: Awaited<ReturnType<typeof buildFullDigest>>;
   try {
-    result = await buildFullDigest({ reference, topic, peers, userId, location, expand });
+    result = await buildFullDigest({ reference, topic, peers, excludePeers, refreshIdeas, userId, location, expand });
   } catch (error) {
     const canFallbackToTopic = Boolean(
       reference
@@ -153,7 +161,7 @@ async function handlePreview({
       && error.status === 404
     );
     if (!canFallbackToTopic) throw error;
-    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, userId, location, expand });
+    result = await buildFullDigest({ reference: '', topic: reference.trim(), peers, excludePeers, refreshIdeas, userId, location, expand });
   }
   const { digest, fullScripts, discoveredPeers } = result;
 

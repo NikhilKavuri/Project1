@@ -98,6 +98,20 @@ export class YouTubeClient {
     };
   }
 
+  async videoById(videoId: string): Promise<Upload | null> {
+    const { items = [] } = await this.list<{ id: string; snippet: { title: string; description: string; publishedAt: string } }>('videos', {
+      part: 'snippet', id: videoId
+    });
+    const item = items[0];
+    if (!item) return null;
+    return {
+      id: item.id,
+      title: item.snippet.title,
+      description: item.snippet.description,
+      publishedAt: item.snippet.publishedAt
+    };
+  }
+
   async uploads(creator: Creator): Promise<Upload[]> {
     if (!creator.uploadsPlaylistId) return [];
     const { items = [] } = await this.list<{ snippet: { title: string; description: string }; contentDetails: { videoId: string; videoPublishedAt?: string } }>('playlistItems', {

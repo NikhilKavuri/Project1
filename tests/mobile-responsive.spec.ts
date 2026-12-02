@@ -129,7 +129,8 @@ test('mobile landing, multi-channel results, inputs >=16px, popover, and login b
   expect(chipInputFontSize).toBeGreaterThanOrEqual(16);
 
   // Check Evidence shows 1 comment by default + expand toggle
-  await expect(page.getByText('@ananya_cooks', { exact: true })).toBeVisible();
+  await expect(page.getByText('Question viewers are asking:')).toBeVisible();
+  await expect(page.getByText('Asked Questions (8) · Would you like to answer?')).toBeVisible();
   await expect(page.getByText('@rohit_k')).toHaveCount(0);
   await page.getByRole('button', { name: '+1 more' }).click();
   await expect(page.getByText('@rohit_k')).toBeVisible();

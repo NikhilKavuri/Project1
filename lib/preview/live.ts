@@ -6,6 +6,7 @@ import { isQuestion } from '../comments/questionFilter';
 import { clusterWithGemini, makeBatch, type Comment } from '../comments/zeroHallucinationCluster';
 import { claimClusterForUser } from '../store/appState';
 import { YouTubeClient, type Creator, type Upload } from '../youtube/client';
+import { normalizeHandle } from '../youtube/normalizeHandle';
 import { getMockChannelFixture, getMockCompetitorClusters } from './mockFixtures';
 import { makeScript } from './scripts';
 import { ScanError } from './scanError';
@@ -50,13 +51,22 @@ function scanChannel(reference: string, lookbackHours = 72, maxVideos = 3): Prom
   youtube ??= new YouTubeClient(process.env.YOUTUBE_API_KEY ?? '');
   const client = youtube;
   const task = (async () => {
+    const ref = normalizeHandle(reference);
     const creator = await client.resolve(reference);
     if (!creator) return null;
-    const uploads = await client.uploads(creator);
+    const [uploads, pastedVideo] = await Promise.all([
+      client.uploads(creator),
+      ref?.kind === 'videoId' ? client.videoById(ref.value).catch(() => null) : Promise.resolve(null)
+    ]);
+    const prioritizedUploads = pastedVideo
+      ? [pastedVideo, ...uploads.filter(u => u.id !== pastedVideo.id)]
+      : uploads;
     const since = new Date(Date.now() - lookbackHours * 3_600_000);
     const [batches, stats] = await Promise.all([
-      Promise.all(uploads.slice(0, maxVideos).map(upload => client.comments(creator, upload, since))),
-      client.videoStats(uploads.map(u => u.id)).catch(() => [])
+      Promise.all(prioritizedUploads.slice(0, maxVideos).map((upload, idx) =>
+        client.comments(creator, upload, pastedVideo && idx === 0 ? new Date(0) : since)
+      )),
+      client.videoStats(prioritizedUploads.map(u => u.id)).catch(() => [])
     ]);
     const subs = Math.max(creator.subscriberCount ?? 1000, 1);
     const topShortDna: TopShortDna[] = stats
@@ -72,7 +82,7 @@ function scanChannel(reference: string, lookbackHours = 72, maxVideos = 3): Prom
 
     return {
       creator,
-      uploads,
+      uploads: prioritizedUploads,
       comments: batches.flatMap(batch => batch.comments),
       disabled: batches.filter(batch => batch.disabled).length,
       topShortDna
@@ -126,11 +136,15 @@ export async function buildFullDigest(input: {
   userId?: string;
   location?: string;
   expand?: boolean;
+  excludePeers?: string[];
+  refreshIdeas?: boolean;
 }): Promise<{ digest: Digest; fullScripts: Script[]; channelKey: string; newCommentCount: number; discoveredPeers: string[] }> {
   const lookbackHours = input.expand ? 336 : 72;
   const maxVideos = input.expand ? 6 : 3;
-  const own = input.reference ? await scanChannel(input.reference, lookbackHours, maxVideos) : null;
-  if (input.reference && !own && process.env.MOCK_YOUTUBE_API !== 'true') {
+  const own = input.reference && !input.refreshIdeas
+    ? await scanChannel(input.reference, lookbackHours, maxVideos)
+    : null;
+  if (input.reference && !input.refreshIdeas && !own && process.env.MOCK_YOUTUBE_API !== 'true') {
     throw new ScanError(`Could not find YouTube channel "${input.reference}". Check the @handle spelling.`, 404);
   }
   let peers = [...input.peers];
@@ -241,16 +255,20 @@ export async function buildFullDigest(input: {
     };
   }
 
-  if (((!own || needsPeers(own)) && !peers.length) || input.expand) {
+  if (((!own || needsPeers(own)) && !peers.length) || input.expand || input.refreshIdeas) {
     const discovered = await discoverNicheAndPeers({
-      query: input.topic || own?.creator.title || peers.join(' '),
+      query: input.topic || own?.creator.title || input.reference || peers.join(' '),
       uploads: own?.uploads ?? [],
-      location: input.location
+      location: input.location,
+      excludeHandles: input.excludePeers ?? [],
+      bypassCache: Boolean(input.refreshIdeas)
     });
     nicheLabel = discovered.nicheLabel;
-    const existing = new Set(peers.map(p => p.toLowerCase()));
+    const existing = new Set([...peers, ...(input.excludePeers ?? [])].map(p => p.toLowerCase()));
     const fresh = discovered.peerHandles.filter(h => !existing.has(h.toLowerCase()));
-    peers = [...peers, ...fresh].slice(0, input.expand ? 5 : 3);
+    peers = input.refreshIdeas
+      ? fresh.slice(0, 3)
+      : [...peers, ...fresh].slice(0, input.expand ? 5 : 3);
   } else if (own) {
     const discovered = await discoverNicheAndPeers({
       query: own.creator.title,
@@ -282,12 +300,8 @@ export async function buildFullDigest(input: {
   const providerFailure = results.find((result): result is ScanError => result instanceof ScanError);
   if (!channels.length && providerFailure) throw providerFailure;
 
-  if (source === 'peers' || input.expand) {
-    const validHandles = channels.map(c => c.creator.handle);
-    const peerList = validHandles.length ? validHandles.join(', ') : peers.join(', ');
-    const countLabel = `${validHandles.length || peers.length} ${(validHandles.length || peers.length) === 1 ? 'channel' : 'channels'}`;
-    const windowLabel = input.expand ? '14 days' : '72h';
-    notes.unshift(`Growth Mode Active: Scanned ${countLabel} (${peerList}) over the last ${windowLabel} in your niche.`);
+  if (source === 'peers' || input.expand || input.refreshIdeas) {
+    notes.unshift('Here are some of the most-asked questions in your niche — would you like to answer them?');
   }
 
   const ownComments = channels.flatMap(channel => {

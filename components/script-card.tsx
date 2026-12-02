@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, ChevronUp, Clipboard, Lock, MessageSquare, Pencil, Play, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpRight, Check, ChevronDown, ChevronUp, Clipboard, Lock, MessageSquare, Pencil, Play, RefreshCw, Sparkles, ThumbsUp, TrendingUp } from 'lucide-react';
 import { isLockedScript, type Angle, type Format, type Receipt, type Script, type ScriptItem } from '../lib/preview/types';
 import { BlurFade } from './magicui/blur-fade';
 import { MagicCard } from './magicui/magic-card';
@@ -49,10 +49,18 @@ function downloadSticker(receipt: Receipt) {
 
 export function ScriptCard({
   script: initialScript,
-  onUnlockRequest
+  onUnlockRequest,
+  loggedIn = false,
+  liked = false,
+  onLike,
+  onRefreshIdeas
 }: {
   script: ScriptItem;
   onUnlockRequest?: () => void;
+  loggedIn?: boolean;
+  liked?: boolean;
+  onLike?: () => void;
+  onRefreshIdeas?: () => void;
 }) {
   const [liveScript, setLiveScript] = useState<Script | null>(isLockedScript(initialScript) ? null : initialScript);
   const [angle, setAngle] = useState<Angle>('Demo');
@@ -278,7 +286,7 @@ export function ScriptCard({
             )}
             {script.receipts[0] && (
               <p className={cn('text-[#646975]', script.coreQuestion && 'mt-1')}>
-                Top viewer ask ({script.receipts[0].author}): &ldquo;{script.receipts[0].text}&rdquo;
+                Question viewers are asking: &ldquo;{script.receipts[0].text}&rdquo;
               </p>
             )}
           </div>
@@ -489,7 +497,7 @@ export function ScriptCard({
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#181c24]">
             <span className="inline-flex items-center gap-1.5">
               <MessageSquare size={13} className="text-[#6c90b8]" />
-              Evidence ({script.questions} questions · {script.likes} likes)
+              Asked Questions ({script.questions}) · Would you like to answer?
             </span>
             {script.receipts.length > 1 && (
               <button
@@ -625,6 +633,29 @@ export function ScriptCard({
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white px-4 py-2 text-xs font-medium text-[#181c24] transition hover:bg-[#eff1f4]"
             >
               <ArrowDownToLine size={13} /> Download Sticker PNG
+            </button>
+          )}
+          {loggedIn && onLike && (
+            <button
+              type="button"
+              onClick={onLike}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition',
+                liked
+                  ? 'border-emerald-600/25 bg-emerald-500/10 text-emerald-700'
+                  : 'border-slate-900/10 bg-white text-[#181c24] hover:bg-[#eff1f4]'
+              )}
+            >
+              <ThumbsUp size={13} /> {liked ? 'Liked' : 'Like idea'}
+            </button>
+          )}
+          {loggedIn && onRefreshIdeas && (
+            <button
+              type="button"
+              onClick={onRefreshIdeas}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e85334]/25 bg-[#fff8f6] px-3.5 py-2 text-xs font-medium text-[#e85334] transition hover:bg-[#e85334] hover:text-white"
+            >
+              <RefreshCw size={13} /> Try different creators
             </button>
           )}
           {feedback && (

@@ -131,7 +131,11 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
       });
       applyState(data.account);
       setEditingOnboarding(false);
-      setStatus('Creator profile saved!');
+      if (!channelHandle.trim()) {
+        window.location.replace('/?prompt=search');
+        return;
+      }
+      setStatus('Creator profile saved! Search any niche or YouTube URL in Studio.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save onboarding.');
     } finally {
@@ -302,16 +306,15 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
                 Personalize your comment radar
               </h1>
               <p className="mt-1 text-xs text-[#646975]">
-                Tell us your channel and niche peers so we can surface unanswered viewer questions automatically.
+                Tell us your region and optionally your channel or niche peers—or skip the channel and search any niche or YouTube URL right after.
               </p>
 
               <form onSubmit={submitOnboarding} className="mt-6 space-y-4">
                 <label className="grid gap-1.5 text-xs font-semibold text-[#141518]">
-                  <span>Your YouTube Channel (@handle or URL) *</span>
+                  <span>Your YouTube Channel (optional)</span>
                   <input
-                    required
                     className={inputCls}
-                    placeholder="@YourChannel"
+                    placeholder="@YourChannel (or skip and search any niche/URL later)"
                     value={channelHandle}
                     onChange={e => setChannelHandle(e.target.value)}
                   />

@@ -13,16 +13,20 @@ const discoveryCache = new Map<string, { expires: number; result: DiscoveryResul
 export async function discoverNicheAndPeers({
   query,
   uploads = [],
-  location
+  location,
+  excludeHandles = [],
+  bypassCache = false
 }: {
   query?: string;
   uploads?: Pick<Upload, 'title' | 'description'>[];
   location?: string;
+  excludeHandles?: string[];
+  bypassCache?: boolean;
 }): Promise<DiscoveryResult> {
   const key = (process.env.GEMINI_API_KEY ?? '').trim();
   const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
   const cacheKey = (query?.trim().toLowerCase() || '') + '|' + (location?.trim().toLowerCase() || '') + '|' + uploads.map(u => u.title).join('|').slice(0, 160);
-  const cached = discoveryCache.get(cacheKey);
+  const cached = !bypassCache && !excludeHandles.length ? discoveryCache.get(cacheKey) : undefined;
   if (cached && cached.expires > Date.now()) return cached.result;
 
   if (!key) {
@@ -32,6 +36,9 @@ export async function discoverNicheAndPeers({
   const contextLines = [
     query ? `User search query: ${JSON.stringify(query.trim())}` : '',
     location ? `Creator location (prioritize creators from or relevant to this region): ${JSON.stringify(location.trim())}` : '',
+    excludeHandles.length
+      ? `IMPORTANT: Do NOT suggest any of these creators: ${excludeHandles.join(', ')}. Pick 3 completely different active creators in this niche.`
+      : '',
     uploads.length
       ? `Recent uploads:\n${uploads.slice(0, 5).map(u => `- ${u.title} (${u.description.slice(0, 140)})`).join('\n')}`
       : ''

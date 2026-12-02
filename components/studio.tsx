@@ -226,6 +226,7 @@ export function Studio({
   const [remainingTries, setRemainingTries] = useState<number>(2);
   const [loggedIn, setLoggedIn] = useState(initialLoggedIn);
   const [hydrating, setHydrating] = useState(initialLoggedIn);
+  const [likedTopics, setLikedTopics] = useState<string[]>([]);
   const [channelsHovered, setChannelsHovered] = useState(false);
   const [channelsPinned, setChannelsPinned] = useState(false);
   const runScanRef = useRef<(targetQuery: string, targetPeers: string[]) => Promise<void>>();
@@ -283,6 +284,9 @@ export function Studio({
               if (handle) setQuery(prev => prev || handle);
               setPeers(savedPeers);
               if (dash.account.city && dash.account.country) setLocationLabel(`${dash.account.city}, ${dash.account.country}`);
+              if (new URLSearchParams(window.location.search).get('prompt') === 'search') {
+                setMessageState('Setup saved! Search any niche topic or paste a YouTube URL above.');
+              }
               if (Array.isArray(dash.account.digests) && dash.account.digests.length) {
                 setSavedDigests(dash.account.digests.slice(0, 3));
                 setDigest(dash.account.digests[0]);
@@ -338,10 +342,16 @@ export function Studio({
     return () => { active = false; };
   }, [embedded, live]);
 
-  async function runScan(targetQuery: string, targetPeers: string[], expand = false) {
+  async function runScan(
+    targetQuery: string,
+    targetPeers: string[],
+    expand = false,
+    excludePeers: string[] = [],
+    refreshIdeas = false
+  ) {
     const trimmed = targetQuery.trim();
     if (!trimmed && !targetPeers.length) {
-      setMessage('Enter a @handle, URL, or topic.');
+      setMessage('Enter a @handle, YouTube URL, or niche topic.');
       return;
     }
     setBusy(true);
@@ -352,7 +362,7 @@ export function Studio({
       let activePeers = targetPeers;
       let topicLabel = trimmed;
 
-      if (!ref && trimmed) {
+      if (!ref && trimmed && !refreshIdeas) {
         const discRes = await fetch('/api/scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -373,6 +383,8 @@ export function Studio({
           reference: ref ? trimmed : '',
           topic: ref ? '' : topicLabel,
           peers: activePeers,
+          excludePeers,
+          refreshIdeas,
           expand
         })
       });
@@ -763,6 +775,25 @@ export function Studio({
               <ScriptCard
                 key={script.id}
                 script={script}
+                loggedIn={loggedIn}
+                liked={likedTopics.includes(script.title)}
+                onLike={() => {
+                  const next = likedTopics.includes(script.title)
+                    ? likedTopics.filter(t => t !== script.title)
+                    : [...likedTopics, script.title];
+                  setLikedTopics(next);
+                  try { localStorage.setItem('clipspill-liked-topics', JSON.stringify(next)); } catch { /* ignore */ }
+                  notify(
+                    likedTopics.includes(script.title)
+                      ? 'Removed from liked ideas.'
+                      : 'Liked! Saved to your creator interests.',
+                    'success'
+                  );
+                }}
+                onRefreshIdeas={() => {
+                  const seen = [...new Set([...peers, ...(digest.channels?.map(c => c.handle) ?? [])])];
+                  void runScan(query || digest.niche, [], false, seen, true);
+                }}
                 onUnlockRequest={() => setPaywallModal({ open: true, handle: query.trim() || digest.niche, newComments: totalQuestions })}
               />
             ) : (

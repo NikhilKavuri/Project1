@@ -119,8 +119,8 @@ export async function POST(request: NextRequest) {
     const channelHandle = typeof body.channelHandle === 'string' ? body.channelHandle.trim() : '';
     const city = typeof body.city === 'string' ? body.city.trim().slice(0, 80) : '';
     const country = typeof body.country === 'string' ? body.country.trim().slice(0, 80) : '';
-    if (!channelHandle || !city || !country) {
-      return Response.json({ error: 'Enter your YouTube channel, city, and country to continue.' }, { status: 400 });
+    if (!city || !country) {
+      return Response.json({ error: 'Enter your city and country to continue.' }, { status: 400 });
     }
     const competitorHandles: string[] = Array.isArray(body.competitorHandles)
       ? body.competitorHandles
