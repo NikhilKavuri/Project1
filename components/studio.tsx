@@ -226,6 +226,7 @@ export function Studio({
   const [remainingTries, setRemainingTries] = useState<number>(2);
   const [loggedIn, setLoggedIn] = useState(initialLoggedIn);
   const [hydrating, setHydrating] = useState(initialLoggedIn);
+  const [refreshingScript, setRefreshingScript] = useState(false);
   const [likedTopics, setLikedTopics] = useState<string[]>([]);
   const [channelsHovered, setChannelsHovered] = useState(false);
   const [channelsPinned, setChannelsPinned] = useState(false);
@@ -422,6 +423,43 @@ export function Studio({
   }
 
   runScanRef.current = runScan;
+
+  async function refreshCurrentScript() {
+    if (!digest || refreshingScript || busy) return;
+    setRefreshingScript(true);
+    try {
+      const seen = [...new Set([...peers, ...(digest.channels?.map(c => c.handle) ?? [])])];
+      const previewRes = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reference: '',
+          topic: digest.niche || query.trim(),
+          peers: [],
+          excludePeers: seen,
+          refreshIdeas: true
+        })
+      });
+      const payload = (await previewRes.json().catch(() => ({}))) as Partial<Digest> & { error?: string; discoveredPeers?: string[] };
+      if (!previewRes.ok || !payload.scripts?.length) {
+        throw new Error(payload.error ?? 'Could not fetch new script ideas right now.');
+      }
+      const replacement = payload.scripts[0];
+      setDigest(prev => {
+        if (!prev) return prev;
+        const nextScripts = prev.scripts.map((item, idx) => (idx === selected ? replacement : item));
+        return { ...prev, scripts: nextScripts };
+      });
+      if (Array.isArray(payload.discoveredPeers) && payload.discoveredPeers.length) {
+        setPeers(payload.discoveredPeers);
+      }
+      notify('Loaded a fresh script idea from different creators!', 'success');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not fetch new script ideas right now.');
+    } finally {
+      setRefreshingScript(false);
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -790,9 +828,9 @@ export function Studio({
                     'success'
                   );
                 }}
+                externalBusy={refreshingScript}
                 onRefreshIdeas={() => {
-                  const seen = [...new Set([...peers, ...(digest.channels?.map(c => c.handle) ?? [])])];
-                  void runScan(query || digest.niche, [], false, seen, true);
+                  void refreshCurrentScript();
                 }}
                 onUnlockRequest={() => setPaywallModal({ open: true, handle: query.trim() || digest.niche, newComments: totalQuestions })}
               />

@@ -8,8 +8,9 @@ async function attemptFetch(url: string, options: RequestInit): Promise<Response
 
 export async function fetchGeminiJson(url: string, options: RequestInit): Promise<unknown> {
   let response = await attemptFetch(url, options);
-  if (response.status >= 500 && response.status < 600) {
-    await new Promise(resolve => setTimeout(resolve, 500));
+  for (const delay of [600, 1200]) {
+    if (response.status < 500 || response.status >= 600) break;
+    await new Promise(resolve => setTimeout(resolve, delay));
     response = await attemptFetch(url, options);
   }
   if (response.status === 429) {

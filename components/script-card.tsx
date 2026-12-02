@@ -53,7 +53,8 @@ export function ScriptCard({
   loggedIn = false,
   liked = false,
   onLike,
-  onRefreshIdeas
+  onRefreshIdeas,
+  externalBusy = false
 }: {
   script: ScriptItem;
   onUnlockRequest?: () => void;
@@ -61,6 +62,7 @@ export function ScriptCard({
   liked?: boolean;
   onLike?: () => void;
   onRefreshIdeas?: () => void;
+  externalBusy?: boolean;
 }) {
   const [liveScript, setLiveScript] = useState<Script | null>(isLockedScript(initialScript) ? null : initialScript);
   const [angle, setAngle] = useState<Angle>('Demo');
@@ -81,6 +83,7 @@ export function ScriptCard({
   const [replyBusy, setReplyBusy] = useState(false);
 
   const script = liveScript ?? initialScript;
+  const isBusy = scriptBusy || externalBusy;
 
   async function regenerateScript(target: Script) {
     if (scriptBusy) return;
@@ -292,7 +295,7 @@ export function ScriptCard({
           </div>
         )}
 
-        {scriptBusy ? (
+        {isBusy ? (
           <div className="mt-3 space-y-2 rounded-2xl border border-[#0b2545]/10 bg-[#0b2545]/[0.03] p-4" aria-label="Generating story">
             <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
             <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-200" />
@@ -383,16 +386,16 @@ export function ScriptCard({
                 </button>
                 <button
                   type="button"
-                  disabled={scriptBusy}
+                  disabled={isBusy}
                   onClick={() => void regenerateScript(script)}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-900/10 bg-white px-2.5 py-1 text-[11px] font-medium text-[#181c24] transition hover:bg-[#eff1f4] disabled:opacity-60"
                 >
                   <Sparkles size={11} className="text-[#e85334]" />
-                  {scriptBusy ? 'Generating…' : 'Rewrite with AI'}
+                  {isBusy ? 'Generating…' : 'Rewrite with AI'}
                 </button>
               </div>
             </div>
-            {scriptBusy ? (
+            {isBusy ? (
               <div className="divide-y divide-slate-900/[0.06]" aria-label="Generating AI script">
                 {[1, 2, 3].map(row => (
                   <div key={row} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-4">
@@ -652,10 +655,12 @@ export function ScriptCard({
           {loggedIn && onRefreshIdeas && (
             <button
               type="button"
+              disabled={isBusy}
               onClick={onRefreshIdeas}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#e85334]/25 bg-[#fff8f6] px-3.5 py-2 text-xs font-medium text-[#e85334] transition hover:bg-[#e85334] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e85334]/25 bg-[#fff8f6] px-3.5 py-2 text-xs font-medium text-[#e85334] transition hover:bg-[#e85334] hover:text-white disabled:opacity-60"
             >
-              <RefreshCw size={13} /> Try different creators
+              <RefreshCw size={13} className={cn(externalBusy && 'animate-spin')} />
+              {externalBusy ? 'Finding new ideas…' : 'Try different creators'}
             </button>
           )}
           {feedback && (
