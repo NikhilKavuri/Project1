@@ -185,7 +185,14 @@ export function Dashboard({ testMode = false }: { testMode?: boolean }) {
     setBusy(true);
     try {
       await api('/api/account', { action: 'logout' });
-      window.location.href = '/';
+      try {
+        localStorage.removeItem('clipspill-digests');
+        localStorage.removeItem('clipspill-profile');
+        localStorage.removeItem('clipspill-liked-topics');
+      } catch {
+        // Ignore storage errors
+      }
+      window.location.replace('/');
     } finally {
       setBusy(false);
     }

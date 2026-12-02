@@ -308,33 +308,34 @@ export function Studio({
               setDigest(prev => prev ?? cloudDigests[0]);
             }
           }
+          try {
+            const localDigests = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
+            if (active && Array.isArray(localDigests) && localDigests.length) {
+              setSavedDigests(prev => {
+                const merged = [...prev, ...localDigests.filter(l => !prev.some(p => p.id === l.id))];
+                return merged.slice(0, 5);
+              });
+              setDigest(prev => prev ?? localDigests[0]);
+            }
+          } catch {
+            // Ignore storage errors
+          }
+          try {
+            profile ??= JSON.parse(localStorage.getItem('clipspill-profile') ?? 'null');
+            if (active && profile) {
+              if (profile.channel_handle) setQuery(prev => prev || profile?.channel_handle || '');
+              if (Array.isArray(profile.competitor_handles) && profile.competitor_handles.length) {
+                setPeers(prev => (prev.length ? prev : profile?.competitor_handles?.slice(0, 3) ?? []));
+              }
+            }
+          } catch {
+            // Ignore storage errors
+          }
         } else if (active) {
           setLoggedIn(false);
         }
       } catch {
         // Offline/local fallback
-      }
-      try {
-        const localDigests = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
-        if (active && Array.isArray(localDigests) && localDigests.length) {
-          setSavedDigests(prev => {
-            const merged = [...prev, ...localDigests.filter(l => !prev.some(p => p.id === l.id))];
-            return merged.slice(0, 5);
-          });
-          setDigest(prev => prev ?? localDigests[0]);
-        }
-      } catch {
-        // Ignore storage errors
-      }
-      try {
-        profile ??= JSON.parse(localStorage.getItem('clipspill-profile') ?? 'null');
-        if (!active || !profile) return;
-        if (profile.channel_handle) setQuery(prev => prev || profile?.channel_handle || '');
-        if (Array.isArray(profile.competitor_handles) && profile.competitor_handles.length) {
-          setPeers(prev => (prev.length ? prev : profile?.competitor_handles?.slice(0, 3) ?? []));
-        }
-      } catch {
-        // Fresh workspace
       } finally {
         if (active) setHydrating(false);
       }

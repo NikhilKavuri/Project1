@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
       if (session) await supabase('/auth/v1/logout?scope=local', { method: 'POST' }, session.access).catch(() => null);
       const response = authJson({ configured: true, email: null });
       clearSession(response, request);
+      response.cookies.delete('clipspill-dash-state');
       return response;
     }
 
