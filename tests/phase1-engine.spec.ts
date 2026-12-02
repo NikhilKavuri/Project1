@@ -22,7 +22,7 @@ test('home renders the ClipSpill shell with clean browser and API logs', async (
   page.on('response', response => { if (response.status() >= 500) errors.push(response.url()); });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Viewer questions to ready scripts/i })).toBeVisible();
-  await expect(page.getByPlaceholder(/Search @channel, URL, or topic/i)).toBeVisible();
+  await expect(page.getByLabel('Search channel or topic')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

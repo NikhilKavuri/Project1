@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { forwardRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 
 export type ToastItem = {
@@ -32,13 +32,13 @@ export function SnackbarHost({
   );
 }
 
-function SnackbarToast({
-  toast,
-  onDismiss
-}: {
-  toast: ToastItem;
-  onDismiss: (id: string) => void;
-}) {
+const SnackbarToast = forwardRef<
+  HTMLDivElement,
+  {
+    toast: ToastItem;
+    onDismiss: (id: string) => void;
+  }
+>(function SnackbarToast({ toast, onDismiss }, ref) {
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(toast.id), 3600);
     return () => clearTimeout(timer);
@@ -48,6 +48,7 @@ function SnackbarToast({
 
   return (
     <motion.div
+      ref={ref}
       layout
       initial={{ opacity: 0, y: 18, scale: 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -106,4 +107,4 @@ function SnackbarToast({
       />
     </motion.div>
   );
-}
+});

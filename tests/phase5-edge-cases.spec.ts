@@ -10,7 +10,7 @@ test('zero comments / disabled comments channel triggers Growth Mode fallback cl
   page.on('pageerror', error => errors.push(error.message));
 
   await page.goto('/');
-  await page.getByPlaceholder(/Search @channel, URL, or topic/i).fill('@ZeroCommentsChannel');
+  await page.getByLabel('Search channel or topic').fill('@ZeroCommentsChannel');
   await page.getByRole('button', { name: /Scan/i }).click();
 
   await expect(page.getByText(/Growth Mode Active:/i)).toBeVisible();
@@ -20,7 +20,7 @@ test('zero comments / disabled comments channel triggers Growth Mode fallback cl
 
 test('100% spam/emoji channel strips spam and falls back cleanly without empty cards', async ({ page }) => {
   await page.goto('/');
-  await page.getByPlaceholder(/Search @channel, URL, or topic/i).fill('@SpamOnlyChannel');
+  await page.getByLabel('Search channel or topic').fill('@SpamOnlyChannel');
   await page.getByRole('button', { name: /Scan/i }).click();
 
   await expect(page.getByText(/Growth Mode Active:/i)).toBeVisible();

@@ -17,13 +17,13 @@ test('dashboard persists schedule, runs competitor spy delta sync, and switches 
   // Change cadence to Weekly then back to 48h at 09:00 IST using Magic UI pill selectors, save, reload, and verify persistence
   await page.getByRole('button', { name: 'Weekly (7d)' }).click();
   await page.getByRole('button', { name: /Save changes/i }).click();
-  await expect(page.getByText('Changes saved!')).toBeVisible();
+  await expect(page.getByText('Changes saved!').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Every 2 Days (48h)' }).click();
   await page.getByRole('button', { name: '09:00 IST' }).click();
   await page.getByLabel('Competitor handles').fill('@JSFilmsIndia, @BikerNiladri');
   await page.getByRole('button', { name: /Save changes/i }).click();
-  await expect(page.getByText('Changes saved!')).toBeVisible();
+  await expect(page.getByText('Changes saved!').first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Every 2 Days (48h)' })).toHaveAttribute('aria-pressed', 'true');
@@ -38,11 +38,11 @@ test('dashboard persists schedule, runs competitor spy delta sync, and switches 
   await page.getByRole('button', { name: /Scripts & Digests/i }).click();
   const mistakeBtn = page.getByRole('button', { name: 'Mistake', exact: true }).first();
   await mistakeBtn.click();
-  await expect(page.getByText(/Check this one detail before you copy my setup/i).first()).toBeVisible();
+  await expect(page.getByText(/Before you copy what you saw in my last clip/i).first()).toBeVisible();
 
   const priceBtn = page.getByRole('button', { name: 'Price breakdown', exact: true }).first();
   await priceBtn.click();
-  await expect(page.getByText(/Before you spend anything/i).first()).toBeVisible();
+  await expect(page.getByText(/actually worth it\? Here is what nobody tells you upfront/i).first()).toBeVisible();
 
   // Quick-Reply Cheat Sheet tab
   await page.getByRole('button', { name: /Quick-Reply Cheat Sheet/i }).click();

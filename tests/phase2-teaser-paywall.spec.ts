@@ -17,7 +17,7 @@ test('teaser paywall unlocks Script #1 with receipts & sticker, redacts #2/#3 on
   });
 
   await page.goto('/');
-  const input = page.getByPlaceholder(/Search @channel, URL, or topic/i);
+  const input = page.getByLabel('Search channel or topic');
   await input.fill('@TestMotoChannel');
 
   const previewPromise = page.waitForResponse(
@@ -44,10 +44,11 @@ test('teaser paywall unlocks Script #1 with receipts & sticker, redacts #2/#3 on
   await expect(proofLink).toBeVisible();
   await expect(page.getByRole('button', { name: /Download Sticker PNG/i })).toBeVisible();
 
-  // Interactive [Fill-in-the-blank] inline editor
-  const placeholderInput = page.getByPlaceholder('Type value…').first();
+  // Interactive swappable chip inline editor
+  await page.getByRole('button', { name: 'my main setup' }).first().click();
+  const placeholderInput = page.getByPlaceholder(/Replace "my main setup"/i);
   await placeholderInput.fill('DJI Mic Mini');
-  await expect(page.getByText(/DJI Mic Mini/)).toBeVisible();
+  await expect(page.getByText(/DJI Mic Mini/).first()).toBeVisible();
 
   // Click Script #2 in Topics list -> verify blurred locked state
   await page.getByRole('button', { name: /GoPro chin mount at highway speed/i }).first().click();
