@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
       const user = await userRes.json() as { email?: string };
       const response = authJson({ configured: true, email: user.email ?? null });
       setSession(response, request, { access_token: accessToken, refresh_token: refreshToken, expires_in: expiresIn });
+      response.cookies.delete('clipspill-dash-state');
       return response;
     }
 
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
     }
     const response = authJson({ configured: true, email: session.user?.email ?? email });
     setSession(response, request, session);
+    response.cookies.delete('clipspill-dash-state');
     return response;
   } catch {
     return authJson({ error: 'The account service is unavailable.' }, 502);

@@ -9,15 +9,16 @@ const DASH_COOKIE = 'clipspill-dash-state';
 
 type DashCookieShape = Partial<Pick<
   UserAccountState,
-  'channelHandle' | 'competitorHandles' | 'city' | 'country' | 'frequencyHours' | 'preferredHourIst' | 'triggerOnNewUpload' | 'onboarded' | 'lastSyncedAt' | 'nextRunAt'
+  'userId' | 'channelHandle' | 'competitorHandles' | 'city' | 'country' | 'frequencyHours' | 'preferredHourIst' | 'triggerOnNewUpload' | 'onboarded' | 'lastSyncedAt' | 'nextRunAt'
 >>;
 
-function readDashCookie(request: NextRequest): DashCookieShape {
+function readDashCookie(request: NextRequest, expectedUserId: string): DashCookieShape {
   try {
     const raw = request.cookies.get(DASH_COOKIE)?.value;
     if (!raw) return {};
     const parsed = JSON.parse(raw) as DashCookieShape;
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    if (!parsed || typeof parsed !== 'object' || parsed.userId !== expectedUserId) return {};
+    return parsed;
   } catch {
     return {};
   }
@@ -34,6 +35,7 @@ function mergeAccount(base: UserAccountState, cookieData: DashCookieShape): User
 function jsonWithDashCookie(request: NextRequest, payload: unknown, account: UserAccountState) {
   const response = NextResponse.json(payload);
   const cookieData: DashCookieShape = {
+    userId: account.userId,
     channelHandle: account.channelHandle,
     competitorHandles: account.competitorHandles.slice(0, 5),
     city: account.city,
@@ -69,7 +71,7 @@ async function resolveUserId(request: NextRequest): Promise<{ userId: string; em
 export async function GET(request: NextRequest) {
   const { userId, email, access } = await resolveUserId(request);
   const baseState = getOrCreateUserState(userId, email);
-  let merged = mergeAccount(baseState, readDashCookie(request));
+  let merged = mergeAccount(baseState, readDashCookie(request, userId));
 
   if (access && isSupabaseConfigured()) {
     try {
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { userId, email, access } = await resolveUserId(request);
-  const userState = mergeAccount(getOrCreateUserState(userId, email), readDashCookie(request));
+  const userState = mergeAccount(getOrCreateUserState(userId, email), readDashCookie(request, userId));
   const state = readAppState();
 
   if (body.action === 'complete_onboarding') {

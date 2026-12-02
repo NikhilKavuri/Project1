@@ -227,6 +227,7 @@ export function Studio({
   const [loggedIn, setLoggedIn] = useState(initialLoggedIn);
   const [hydrating, setHydrating] = useState(initialLoggedIn);
   const [refreshingScript, setRefreshingScript] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
   const [likedTopics, setLikedTopics] = useState<string[]>([]);
   const [channelsHovered, setChannelsHovered] = useState(false);
   const [channelsPinned, setChannelsPinned] = useState(false);
@@ -271,7 +272,10 @@ export function Studio({
           setRemainingTries(tries.remainingTries);
         }
         if (acct?.email) {
-          if (active) setLoggedIn(true);
+          if (active) {
+            setLoggedIn(true);
+            setUserEmail(acct.email);
+          }
           const dashRes = await fetch('/api/dashboard');
           if (dashRes.ok) {
             const dash = await dashRes.json();
@@ -309,7 +313,8 @@ export function Studio({
             }
           }
           try {
-            const localDigests = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
+            const storageKey = `clipspill-digests:${acct.email}`;
+            const localDigests = JSON.parse(localStorage.getItem(storageKey) ?? '[]') as Digest[];
             if (active && Array.isArray(localDigests) && localDigests.length) {
               setSavedDigests(prev => {
                 const merged = [...prev, ...localDigests.filter(l => !prev.some(p => p.id === l.id))];
@@ -321,13 +326,9 @@ export function Studio({
             // Ignore storage errors
           }
           try {
-            profile ??= JSON.parse(localStorage.getItem('clipspill-profile') ?? 'null');
-            if (active && profile) {
-              if (profile.channel_handle) setQuery(prev => prev || profile?.channel_handle || '');
-              if (Array.isArray(profile.competitor_handles) && profile.competitor_handles.length) {
-                setPeers(prev => (prev.length ? prev : profile?.competitor_handles?.slice(0, 3) ?? []));
-              }
-            }
+            const likedKey = `clipspill-liked-topics:${acct.email}`;
+            const storedLikes = JSON.parse(localStorage.getItem(likedKey) ?? '[]') as string[];
+            if (active && Array.isArray(storedLikes)) setLikedTopics(storedLikes);
           } catch {
             // Ignore storage errors
           }
@@ -497,12 +498,13 @@ export function Studio({
   async function save() {
     if (!digest) return;
     try {
-      const previous = JSON.parse(localStorage.getItem('clipspill-digests') ?? '[]') as Digest[];
-      localStorage.setItem('clipspill-digests', JSON.stringify([digest, ...previous.filter(item => item.id !== digest.id)].slice(0, 20)));
-      setSavedDigests(prev => [digest, ...prev.filter(item => item.id !== digest.id)].slice(0, 5));
-
       const account = await fetch('/api/account').then(response => response.json());
       if (account.email) {
+        const storageKey = `clipspill-digests:${account.email}`;
+        const previous = JSON.parse(localStorage.getItem(storageKey) ?? '[]') as Digest[];
+        localStorage.setItem(storageKey, JSON.stringify([digest, ...previous.filter(item => item.id !== digest.id)].slice(0, 20)));
+        setSavedDigests(prev => [digest, ...prev.filter(item => item.id !== digest.id)].slice(0, 5));
+
         const response = await fetch('/api/workspace', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -513,7 +515,7 @@ export function Studio({
         return;
       }
       if (account.error) throw new Error(account.error);
-      setMessage('Saved locally.');
+      setMessage('Sign in to save digests.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not save.');
     }
@@ -821,7 +823,9 @@ export function Studio({
                     ? likedTopics.filter(t => t !== script.title)
                     : [...likedTopics, script.title];
                   setLikedTopics(next);
-                  try { localStorage.setItem('clipspill-liked-topics', JSON.stringify(next)); } catch { /* ignore */ }
+                  try {
+                    if (userEmail) localStorage.setItem(`clipspill-liked-topics:${userEmail}`, JSON.stringify(next));
+                  } catch { /* ignore */ }
                   notify(
                     likedTopics.includes(script.title)
                       ? 'Removed from liked ideas.'
