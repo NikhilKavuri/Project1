@@ -99,6 +99,38 @@ function HeroVisual() {
   );
 }
 
+function StarterIllustration() {
+  return (
+    <svg viewBox="0 0 320 190" fill="none" className="mx-auto h-40 w-full max-w-[290px]" aria-hidden="true">
+      <rect x="26" y="22" width="268" height="148" rx="24" fill="#f1f3f6" />
+      <circle cx="72" cy="58" r="24" fill="#e85334" fillOpacity="0.14" />
+      <circle cx="256" cy="134" r="28" fill="#0b2545" fillOpacity="0.10" />
+      {/* Phone / Vertical Script Card */}
+      <rect x="116" y="18" width="94" height="154" rx="18" fill="#ffffff" stroke="#0b2545" strokeOpacity="0.12" strokeWidth="2" />
+      <rect x="132" y="34" width="44" height="8" rx="4" fill="#e85334" />
+      <rect x="132" y="50" width="62" height="7" rx="3.5" fill="#141518" fillOpacity="0.85" />
+      <rect x="132" y="64" width="54" height="6" rx="3" fill="#9ca3af" fillOpacity="0.5" />
+      <rect x="128" y="82" width="70" height="32" rx="10" fill="#f8f9fb" stroke="#e2e8f0" />
+      <rect x="136" y="91" width="38" height="5" rx="2.5" fill="#0b2545" />
+      <rect x="136" y="101" width="50" height="5" rx="2.5" fill="#9ca3af" fillOpacity="0.6" />
+      <rect x="128" y="122" width="70" height="34" rx="10" fill="#141518" />
+      <circle cx="144" cy="139" r="6" fill="#e85334" />
+      <path d="M142.5 136.5L147 139L142.5 141.5V136.5Z" fill="#ffffff" />
+      <rect x="155" y="136" width="32" height="5" rx="2.5" fill="#ffffff" fillOpacity="0.85" />
+      {/* Floating Question Bubbles */}
+      <rect x="12" y="42" width="92" height="34" rx="12" fill="#ffffff" stroke="#e2e8f0" />
+      <circle cx="26" cy="59" r="6" fill="#0b2545" />
+      <rect x="38" y="53" width="52" height="5" rx="2.5" fill="#141518" />
+      <rect x="38" y="62" width="36" height="4" rx="2" fill="#9ca3af" />
+
+      <rect x="216" y="88" width="92" height="34" rx="12" fill="#ffffff" stroke="#e2e8f0" />
+      <circle cx="230" cy="105" r="6" fill="#e85334" />
+      <rect x="242" y="99" width="52" height="5" rx="2.5" fill="#141518" />
+      <rect x="242" y="108" width="40" height="4" rx="2" fill="#9ca3af" />
+    </svg>
+  );
+}
+
 function StudioResultsSkeleton({ embedded = false, label }: { embedded?: boolean; label?: string }) {
   return (
     <div className="space-y-4" aria-busy="true" aria-label={label || 'Loading workspace'}>
@@ -986,78 +1018,145 @@ export function Studio({
           <StudioResultsSkeleton embedded />
         )}
         {loggedIn && !hydrating && !digest && !busy && (
-          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <BlurFade delay={0.03}>
-              <BentoTile className="flex h-full flex-col justify-between p-5">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-2.5 py-1 text-[11px] font-semibold text-[#e85334]">
-                    <Sparkles size={11} /> Default Channel
-                  </span>
-                  <h2 className="mt-3 text-base font-bold text-[#141518]">
-                    {query || 'Your YouTube Channel'}
-                  </h2>
-                  <p className="mt-1 text-xs text-[#646975]">
-                    {locationLabel ? `Location: ${locationLabel}` : 'Ready for instant comment scan'}
-                  </p>
-                </div>
-                <ShimmerButton
-                  type="button"
-                  disabled={!query.trim() || busy}
-                  onClick={() => {
-                    const form = document.querySelector('form');
-                    form?.requestSubmit();
-                  }}
-                  className="mt-4 w-full bg-[#0b2545]"
-                >
-                  Scan My Channel
-                </ShimmerButton>
-              </BentoTile>
-            </BlurFade>
-
-            <BlurFade delay={0.07}>
-              <BentoTile className="h-full p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0b2545]">
-                  Niche Peers ({peers.length})
-                </span>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {peers.length ? peers.map(peer => (
-                    <button
-                      key={peer}
-                      type="button"
-                      onClick={() => setQuery(peer)}
-                      className="rounded-full bg-[#f1f3f6] px-3 py-1.5 text-xs font-semibold text-[#141518] transition hover:bg-[#e85334] hover:text-white"
-                    >
-                      {peer}
-                    </button>
-                  )) : (
-                    <p className="text-xs text-[#646975]">Add competitor handles in Dashboard.</p>
-                  )}
+          <div className="mb-6 space-y-4">
+            <BlurFade delay={0.02}>
+              <BentoTile className="p-5 sm:p-7">
+                <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+                  <div className="space-y-3 md:col-span-7">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-3 py-1 text-[11px] font-semibold text-[#e85334]">
+                      <Sparkles size={12} /> Ready to create
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-[#141518] sm:text-2xl">
+                      Pick a niche or paste any YouTube URL
+                    </h2>
+                    <p className="max-w-lg text-xs leading-relaxed text-[#646975] sm:text-sm">
+                      Surface the top questions your audience is asking and turn them into ready-to-shoot 35-second scripts for YouTube Shorts &amp; Instagram Reels.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {['Tech & Gear', 'Cooking', 'Fitness', 'Personal Finance', 'Motovlogging'].map(topicChip => (
+                        <button
+                          key={topicChip}
+                          type="button"
+                          onClick={() => {
+                            setQuery(topicChip);
+                            void runScan(topicChip, []);
+                          }}
+                          className="rounded-full border border-slate-900/10 bg-[#f8f9fb] px-3.5 py-1.5 text-xs font-semibold text-[#141518] transition hover:border-[#e85334] hover:bg-[#e85334] hover:text-white"
+                        >
+                          {topicChip}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="md:col-span-5">
+                    <StarterIllustration />
+                  </div>
                 </div>
               </BentoTile>
             </BlurFade>
 
-            <BlurFade delay={0.11}>
-              <BentoTile className="h-full p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                  Recent Digests ({savedDigests.length})
-                </span>
-                <div className="mt-3 space-y-2">
-                  {savedDigests.length ? savedDigests.map(item => (
-                    <button
-                      key={item.id}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <BlurFade delay={0.04}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-2.5 py-1 text-[11px] font-semibold text-[#e85334]">
+                      <Sparkles size={11} /> {query.trim() ? 'Default Channel' : 'Any Niche or URL'}
+                    </span>
+                    <h3 className="mt-3 text-base font-bold text-[#141518]">
+                      {query.trim() || 'Search any YouTube link or topic'}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#646975]">
+                      {query.trim()
+                        ? (locationLabel ? `Location: ${locationLabel}` : 'Ready for instant question scan')
+                        : 'Paste a YouTube video URL, @handle, or niche keyword in the search bar above.'}
+                    </p>
+                  </div>
+                  {query.trim() ? (
+                    <ShimmerButton
                       type="button"
-                      onClick={() => { setDigest(item); setSelected(0); }}
-                      className="flex w-full items-center justify-between rounded-xl bg-[#f1f3f6] px-3 py-2 text-left text-xs transition hover:bg-slate-200/70"
+                      disabled={busy}
+                      onClick={() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }}
+                      className="mt-4 w-full bg-[#0b2545]"
                     >
-                      <span className="truncate font-semibold text-[#141518]">{item.niche}</span>
-                      <span className="shrink-0 text-[#646975]">{item.scripts.length} scripts</span>
+                      Scan My Channel
+                    </ShimmerButton>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const input = document.querySelector<HTMLInputElement>('input[aria-label="Search channel or topic"]');
+                        input?.focus();
+                      }}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0b2545] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#123663]"
+                    >
+                      <Search size={13} /> Focus Search Bar
                     </button>
-                  )) : (
-                    <p className="text-xs text-[#646975]">Your scanned digests will appear here.</p>
                   )}
-                </div>
-              </BentoTile>
-            </BlurFade>
+                </BentoTile>
+              </BlurFade>
+
+              <BlurFade delay={0.07}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0b2545]">
+                      Niche Peers ({peers.length})
+                    </span>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {peers.length ? peers.map(peer => (
+                        <button
+                          key={peer}
+                          type="button"
+                          onClick={() => setQuery(peer)}
+                          className="rounded-full bg-[#f1f3f6] px-3 py-1.5 text-xs font-semibold text-[#141518] transition hover:bg-[#e85334] hover:text-white"
+                        >
+                          {peer}
+                        </button>
+                      )) : (
+                        <p className="text-xs leading-relaxed text-[#646975]">
+                          Auto-discovered when you scan a niche, or add favorite creators in Dashboard.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#0b2545] hover:underline"
+                  >
+                    Manage in Dashboard <ArrowUpRight size={13} />
+                  </Link>
+                </BentoTile>
+              </BlurFade>
+
+              <BlurFade delay={0.11}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      Recent Digests ({savedDigests.length})
+                    </span>
+                    <div className="mt-3 space-y-2">
+                      {savedDigests.length ? savedDigests.map(item => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setDigest(item); setSelected(0); }}
+                          className="flex w-full items-center justify-between rounded-xl bg-[#f1f3f6] px-3 py-2 text-left text-xs transition hover:bg-slate-200/70"
+                        >
+                          <span className="truncate font-semibold text-[#141518]">{item.niche}</span>
+                          <span className="shrink-0 text-[#646975]">{item.scripts.length} scripts</span>
+                        </button>
+                      )) : (
+                        <p className="text-xs leading-relaxed text-[#646975]">
+                          Save any generated script set to revisit it anytime—even across devices.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </BentoTile>
+              </BlurFade>
+            </div>
           </div>
         )}
 
@@ -1248,78 +1347,145 @@ export function Studio({
           <StudioResultsSkeleton />
         )}
         {loggedIn && !hydrating && !digest && !busy && (
-          <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <BlurFade delay={0.03}>
-              <BentoTile className="flex h-full flex-col justify-between p-5">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-2.5 py-1 text-[11px] font-semibold text-[#e85334]">
-                    <Sparkles size={11} /> Default Channel
-                  </span>
-                  <h2 className="mt-3 text-base font-bold text-[#141518]">
-                    {query || 'Your YouTube Channel'}
-                  </h2>
-                  <p className="mt-1 text-xs text-[#646975]">
-                    {locationLabel ? `Location: ${locationLabel}` : 'Ready for instant comment scan'}
-                  </p>
-                </div>
-                <ShimmerButton
-                  type="button"
-                  disabled={!query.trim() || busy}
-                  onClick={() => {
-                    const form = document.querySelector('form');
-                    form?.requestSubmit();
-                  }}
-                  className="mt-4 w-full bg-[#0b2545]"
-                >
-                  Scan My Channel
-                </ShimmerButton>
-              </BentoTile>
-            </BlurFade>
-
-            <BlurFade delay={0.07}>
-              <BentoTile className="h-full p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0b2545]">
-                  Niche Peers ({peers.length})
-                </span>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {peers.length ? peers.map(peer => (
-                    <button
-                      key={peer}
-                      type="button"
-                      onClick={() => setQuery(peer)}
-                      className="rounded-full bg-[#f1f3f6] px-3 py-1.5 text-xs font-semibold text-[#141518] transition hover:bg-[#e85334] hover:text-white"
-                    >
-                      {peer}
-                    </button>
-                  )) : (
-                    <p className="text-xs text-[#646975]">Add competitor handles in Dashboard.</p>
-                  )}
+          <div className="mb-6 space-y-4">
+            <BlurFade delay={0.02}>
+              <BentoTile className="p-5 sm:p-7">
+                <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+                  <div className="space-y-3 md:col-span-7">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-3 py-1 text-[11px] font-semibold text-[#e85334]">
+                      <Sparkles size={12} /> Ready to create
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-[#141518] sm:text-2xl">
+                      Pick a niche or paste any YouTube URL
+                    </h2>
+                    <p className="max-w-lg text-xs leading-relaxed text-[#646975] sm:text-sm">
+                      Surface the top questions your audience is asking and turn them into ready-to-shoot 35-second scripts for YouTube Shorts &amp; Instagram Reels.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {['Tech & Gear', 'Cooking', 'Fitness', 'Personal Finance', 'Motovlogging'].map(topicChip => (
+                        <button
+                          key={topicChip}
+                          type="button"
+                          onClick={() => {
+                            setQuery(topicChip);
+                            void runScan(topicChip, []);
+                          }}
+                          className="rounded-full border border-slate-900/10 bg-[#f8f9fb] px-3.5 py-1.5 text-xs font-semibold text-[#141518] transition hover:border-[#e85334] hover:bg-[#e85334] hover:text-white"
+                        >
+                          {topicChip}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="md:col-span-5">
+                    <StarterIllustration />
+                  </div>
                 </div>
               </BentoTile>
             </BlurFade>
 
-            <BlurFade delay={0.11}>
-              <BentoTile className="h-full p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                  Recent Digests ({savedDigests.length})
-                </span>
-                <div className="mt-3 space-y-2">
-                  {savedDigests.length ? savedDigests.map(item => (
-                    <button
-                      key={item.id}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <BlurFade delay={0.04}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e85334]/10 px-2.5 py-1 text-[11px] font-semibold text-[#e85334]">
+                      <Sparkles size={11} /> {query.trim() ? 'Default Channel' : 'Any Niche or URL'}
+                    </span>
+                    <h3 className="mt-3 text-base font-bold text-[#141518]">
+                      {query.trim() || 'Search any YouTube link or topic'}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#646975]">
+                      {query.trim()
+                        ? (locationLabel ? `Location: ${locationLabel}` : 'Ready for instant question scan')
+                        : 'Paste a YouTube video URL, @handle, or niche keyword in the search bar above.'}
+                    </p>
+                  </div>
+                  {query.trim() ? (
+                    <ShimmerButton
                       type="button"
-                      onClick={() => { setDigest(item); setSelected(0); }}
-                      className="flex w-full items-center justify-between rounded-xl bg-[#f1f3f6] px-3 py-2 text-left text-xs transition hover:bg-slate-200/70"
+                      disabled={busy}
+                      onClick={() => {
+                        const form = document.querySelector('form');
+                        form?.requestSubmit();
+                      }}
+                      className="mt-4 w-full bg-[#0b2545]"
                     >
-                      <span className="truncate font-semibold text-[#141518]">{item.niche}</span>
-                      <span className="shrink-0 text-[#646975]">{item.scripts.length} scripts</span>
+                      Scan My Channel
+                    </ShimmerButton>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const input = document.querySelector<HTMLInputElement>('input[aria-label="Search channel or topic"]');
+                        input?.focus();
+                      }}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0b2545] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#123663]"
+                    >
+                      <Search size={13} /> Focus Search Bar
                     </button>
-                  )) : (
-                    <p className="text-xs text-[#646975]">Your scanned digests will appear here.</p>
                   )}
-                </div>
-              </BentoTile>
-            </BlurFade>
+                </BentoTile>
+              </BlurFade>
+
+              <BlurFade delay={0.07}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2545]/10 px-2.5 py-1 text-[11px] font-semibold text-[#0b2545]">
+                      Niche Peers ({peers.length})
+                    </span>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {peers.length ? peers.map(peer => (
+                        <button
+                          key={peer}
+                          type="button"
+                          onClick={() => setQuery(peer)}
+                          className="rounded-full bg-[#f1f3f6] px-3 py-1.5 text-xs font-semibold text-[#141518] transition hover:bg-[#e85334] hover:text-white"
+                        >
+                          {peer}
+                        </button>
+                      )) : (
+                        <p className="text-xs leading-relaxed text-[#646975]">
+                          Auto-discovered when you scan a niche, or add favorite creators in Dashboard.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#0b2545] hover:underline"
+                  >
+                    Manage in Dashboard <ArrowUpRight size={13} />
+                  </Link>
+                </BentoTile>
+              </BlurFade>
+
+              <BlurFade delay={0.11}>
+                <BentoTile className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      Recent Digests ({savedDigests.length})
+                    </span>
+                    <div className="mt-3 space-y-2">
+                      {savedDigests.length ? savedDigests.map(item => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setDigest(item); setSelected(0); }}
+                          className="flex w-full items-center justify-between rounded-xl bg-[#f1f3f6] px-3 py-2 text-left text-xs transition hover:bg-slate-200/70"
+                        >
+                          <span className="truncate font-semibold text-[#141518]">{item.niche}</span>
+                          <span className="shrink-0 text-[#646975]">{item.scripts.length} scripts</span>
+                        </button>
+                      )) : (
+                        <p className="text-xs leading-relaxed text-[#646975]">
+                          Save any generated script set to revisit it anytime—even across devices.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </BentoTile>
+              </BlurFade>
+            </div>
           </div>
         )}
 
